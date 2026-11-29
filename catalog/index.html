@@ -157,7 +157,7 @@ function getMappedImportRows(){
    if(value==="")continue;
    if(["beautiful","wholesale","market"].includes(key)){
     value=value.replace(/[٬,،\s]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    if(!/^[-+]?(?:\d+\\.?\d*|\\.\d+)$/.test(value))throw new Error("قيمة سعر غير صحيحة في ملف Excel: "+value);
+    if(!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value))throw new Error("قيمة سعر غير صحيحة في ملف Excel: "+value);
    }
    out[key]=value;
   }
