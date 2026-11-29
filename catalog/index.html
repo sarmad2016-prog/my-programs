@@ -146,10 +146,22 @@ function drawImportMapping(){
 }
 function getMappedImportRows(){
  const selects={};$("importMappings").querySelectorAll("select").forEach(s=>selects[s.dataset.importField]=s.value);
- if(selects.name===""){alert("حدد عمود اسم المادة حتى نكدر نستورد البيانات.");return null}
+ if(selects.name===""){alert("حدد عمود اسم المادة؛ باقي الحقول اختيارية.");return null}
  const data=pendingSheetRows.slice(pendingSheetHasHeader?1:0);
  return data.map(row=>{
-  const out={};for(const [key] of importFields){const idx=selects[key];if(idx!==""&&idx!=null){let value=String(row[Number(idx)]??"").trim();if(["beautiful","wholesale","market"].includes(key))value=value.replace(/[٬,،\s]/g,"");out[key]=value}}
+  const out={};
+  for(const [key] of importFields){
+   const idx=selects[key];
+   if(idx===""||idx==null)continue;
+   let value=String(row[Number(idx)]??"").trim();
+   // الحقول الفارغة اختيارية: لا نرسلها حتى لا تستبدل بيانات المادة الموجودة.
+   if(value==="")continue;
+   if(["beautiful","wholesale","market"].includes(key)){
+    value=value.replace(/[٬,،\s]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    if(!/^[-+]?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(value))throw new Error("قيمة سعر غير صحيحة في ملف Excel: "+value);
+   }
+   out[key]=value;
+  }
   out.name=String(out.name||"").trim();
   return out;
  }).filter(x=>x.name);
