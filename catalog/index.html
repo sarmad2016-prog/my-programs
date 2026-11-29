@@ -149,7 +149,7 @@ function getMappedImportRows(){
  if(selects.name===""){alert("حدد عمود اسم المادة حتى نكدر نستورد البيانات.");return null}
  const data=pendingSheetRows.slice(pendingSheetHasHeader?1:0);
  return data.map(row=>{
-  const out={};for(const [key] of importFields){const idx=selects[key];out[key]=idx===""||idx==null?"":String(row[Number(idx)]??"").trim()}
+  const out={};for(const [key] of importFields){const idx=selects[key];if(idx!==""&&idx!=null)out[key]=String(row[Number(idx)]??"").trim()}
   out.name=String(out.name||"").trim();
   return out;
  }).filter(x=>x.name);
