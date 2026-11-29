@@ -98,10 +98,68 @@ async function renderUsers(){const us=await all("users");$("usersList").innerHTM
 async function removeUser(id){if(confirm("حذف المستخدم؟")){await del("users",id);renderUsers()}}
 async function renderOffers(ps){const offers=ps.filter(p=>p.offerBeautiful||p.offerWholesale||p.offerMarket);$("offersList").innerHTML=offers.length?offers.map(p=>'<div class="toolbar"><b>'+esc(p.name)+'</b><span class="offer">'+[p.offerBeautiful?'جميلة: '+esc(p.offerBeautiful):'',p.offerWholesale?'جملة: '+esc(p.offerWholesale):'',p.offerMarket?'ماركت: '+esc(p.offerMarket):''].filter(Boolean).join(' · ')+'</span></div>').join(""):'<p class="muted">لا توجد عروض مضافة.</p>'}
 function exportExcel(){all("products").then(ps=>{if(!window.XLSX){alert("مكتبة Excel غير متاحة حالياً");return}const rows=ps.map(p=>({الرقم:p.id,"اسم المادة":p.name,"الباركود":String(p.barcode||""),"الشد":p.pack,"الوزن":p.weight,"السعر جميلة":p.beautiful,"سعر الجملة":p.wholesale,"سعر ماركت":p.market,"الصنف":p.category,"عرض جميلة":p.offerBeautiful,"عرض الجملة":p.offerWholesale,"عرض ماركت":p.offerMarket}));const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),"المواد");XLSX.writeFile(w,"كتالوج_المواد.xlsx")})}
-function importExcel(input){const f=input.files[0];if(!f)return;if(!window.XLSX){alert("تعذر تحميل قارئ Excel. اتصل بالإنترنت وأعد المحاولة.");return}const r=new FileReader();r.onload=async e=>{try{const wb=XLSX.read(e.target.result,{type:"array",raw:true,cellText:false,cellDates:false});const ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:false});if(!rows.length){alert("الملف فارغ");return}const keys=Object.keys(rows[0]);const pick=(r,names)=>{const k=keys.find(k=>names.some(n=>k.trim().toLowerCase()===n.toLowerCase()));return k?r[k]:""};const mapped=rows.map(r=>({name:String(pick(r,["اسم المادة","المادة","الاسم","name"])).trim(),barcode:String(pick(r,["الباركود","barcode","باركود"])).trim(),pack:pick(r,["الشد","العبوة"]),weight:pick(r,["الوزن"]),beautiful:pick(r,["السعر جميلة","سعر جميلة","جميلة"]),wholesale:pick(r,["سعر الجملة","الجملة"]),market:pick(r,["سعر ماركت","ماركت"]),category:String(pick(r,["الصنف","التصنيف","الشركة","category"])).trim(),offerBeautiful:String(pick(r,["عرض جميلة","عرض سعر جميلة"])).trim(),offerWholesale:String(pick(r,["عرض الجملة","عرض سعر الجملة"])).trim(),offerMarket:String(pick(r,["عرض ماركت","عرض سعر ماركت"])).trim()})).filter(p=>p.name);$("importPreview").innerHTML='<div class="notice">معاينة: '+mapped.length+' مادة. أول 5 مواد: '+mapped.slice(0,5).map(x=>esc(x.name)).join("، ")+'</div><button onclick="confirmImport()">اعتماد الاستيراد</button> <button class="secondary" onclick="cancelImport()">إلغاء</button>';window.pendingImport=mapped}catch(err){alert("تعذر قراءة ملف Excel: "+err.message)} };r.readAsArrayBuffer(f);input.value=""}
-async function confirmImport(){const old=await all("products"),rows=window.pendingImport||[];let added=0,updated=0;for(const x of rows){const match=x.barcode?old.find(p=>p.barcode===x.barcode):old.find(p=>p.name===x.name);const p={...match,...x,id:match?match.id:uid(),image:match?.image||""};await put("products",p);if(match)updated++;else added++}window.pendingImport=null;$("importPreview").innerHTML="";await renderAll();alert("اكتمل الاستيراد: "+added+" جديد، "+updated+" تحديث")}
-function cancelImport(){window.pendingImport=null;$("importPreview").innerHTML=""}
-async function backup(){const data={products:await all("products"),users:await all("users"),settings:await all("settings"),createdAt:new Date().toISOString()};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="catalog-backup.json";a.click();URL.revokeObjectURL(a.href)}
+let pendingSheetRows=[],pendingSheetHeaders=[],pendingSheetHasHeader=true;
+const importFields=[
+ ["name","اسم المادة",["اسم المادة","المادة","الاسم","name","product","product name"]],
+ ["barcode","الباركود",["الباركود","باركود","barcode","bar code"]],
+ ["category","التصنيف / الشركة",["التصنيف","الشركة","الصنف","الفئة","category","company"]],
+ ["pack","الشد / العبوة",["الشد","العبوة","التعبئة","pack"]],
+ ["weight","الوزن",["الوزن","weight"]],
+ ["beautiful","سعر جميلة",["سعر جميلة","السعر جميلة","جميلة","beautiful"]],
+ ["wholesale","سعر الجملة",["سعر الجملة","الجملة","جملة","wholesale"]],
+ ["market","سعر ماركت",["سعر ماركت","ماركت","market"]],
+ ["offerBeautiful","عرض جميلة",["عرض جميلة","عرض سعر جميلة","offer beautiful"]],
+ ["offerWholesale","عرض الجملة",["عرض الجملة","عرض سعر الجملة","offer wholesale"]],
+ ["offerMarket","عرض ماركت",["عرض ماركت","عرض سعر ماركت","offer market"]]
+];
+function importExcel(input){
+ const file=input.files&&input.files[0];if(!file)return;
+ if(!window.XLSX){alert("تعذر تحميل قارئ Excel. اتصل بالإنترنت وأعد المحاولة.");input.value="";return}
+ const reader=new FileReader();
+ reader.onload=()=>{try{
+  const wb=XLSX.read(reader.result,{type:"array",raw:true,cellText:false,cellDates:false});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false});
+  if(!rows.length){alert("الملف فارغ");return}
+  pendingSheetRows=rows;pendingSheetHasHeader=true;drawImportMapping();
+ }catch(err){alert("تعذر قراءة ملف Excel: "+err.message)}};
+ reader.readAsArrayBuffer(file);input.value="";
+}
+function drawImportMapping(){
+ const hasHeader=pendingSheetHasHeader;
+ const width=Math.max(...pendingSheetRows.map(r=>r.length),0);
+ const headers=Array.from({length:width},(_,i)=>hasHeader?(String(pendingSheetRows[0]?.[i]??"").trim()||("عمود "+(i+1))):("العمود "+String.fromCharCode(65+i)));
+ pendingSheetHeaders=headers;
+ const options='<option value="">— تجاهل العمود —</option>'+headers.map((h,i)=>'<option value="'+i+'">'+esc(h)+'</option>').join("");
+ const norm=s=>String(s||"").trim().toLowerCase().replace(/[\s_\-]/g,"");
+ const selectors=importFields.map(([key,label,aliases])=>{
+  const found=headers.findIndex(h=>aliases.some(a=>norm(a)===norm(h)));
+  return '<label class="field"><span>'+label+'</span><select data-import-field="'+key+'">'+options+'</select></label>';
+ }).join("");
+ $("importPreview").innerHTML='<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">مطابقة أعمدة ملف Excel</h3><label style="display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px"><input id="importHeaderToggle" type="checkbox" style="width:auto" '+(hasHeader?'checked':'')+'> اعتبار السطر الأول سطر تسمية للأعمدة</label><div class="muted">حدد العمود المقابل لكل معلومة. يمكن ترك الأعمدة غير الموجودة بدون اختيار. اسم المادة مطلوب.</div><div class="formgrid" id="importMappings">'+selectors+'</div><div class="notice">عدد الصفوف في الملف: '+(pendingSheetRows.length-(hasHeader?1:0))+'</div><div class="toolbar"><button onclick="confirmImport()">حفظ واستيراد المواد</button><button class="secondary" onclick="cancelImport()">إلغاء</button></div></div>';
+ $("importMappings").querySelectorAll("select").forEach(sel=>{
+  const field=importFields.find(x=>x[0]===sel.dataset.importField);
+  const found=headers.findIndex(h=>field[2].some(a=>norm(a)===norm(h)));
+  if(found>=0)sel.value=String(found);
+ });
+ $("importHeaderToggle").addEventListener("change",e=>{pendingSheetHasHeader=e.target.checked;drawImportMapping()});
+}
+function getMappedImportRows(){
+ const selects={};$("importMappings").querySelectorAll("select").forEach(s=>selects[s.dataset.importField]=s.value);
+ if(selects.name===""){alert("حدد عمود اسم المادة حتى نكدر نستورد البيانات.");return null}
+ const data=pendingSheetRows.slice(pendingSheetHasHeader?1:0);
+ return data.map(row=>{
+  const out={};for(const [key] of importFields){const idx=selects[key];out[key]=idx===""||idx==null?"":String(row[Number(idx)]??"").trim()}
+  out.name=String(out.name||"").trim();
+  return out;
+ }).filter(x=>x.name);
+}
+function cancelImport(){pendingSheetRows=[];pendingSheetHeaders=[];$("importPreview").innerHTML="";$("xlsxFile").value=""}
+async function confirmImport(){
+ const rows=getMappedImportRows();if(!rows)return;
+ if(!rows.length){alert("ماكو صفوف تحتوي أسماء مواد صالحة للاستيراد.");return}
+ window.pendingImport=rows;
+}function backup(){const data={products:await all("products"),users:await all("users"),settings:await all("settings"),createdAt:new Date().toISOString()};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="catalog-backup.json";a.click();URL.revokeObjectURL(a.href)}
 function restore(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!confirm("استعادة النسخة ستضيف/تحدّث البيانات الحالية. متابعة؟"))return;for(const p of d.products||[])await put("products",p);for(const u of d.users||[])await put("users",u);alert("تمت الاستعادة");renderAll()}catch(e){alert("ملف النسخة غير صالح")}input.value=""};r.readAsText(f)}
 if(localStorage.getItem("catalogTheme")==="dark")document.body.classList.add("dark");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden")});$("installBtn").onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden")};
