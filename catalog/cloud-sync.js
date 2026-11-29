@@ -11,6 +11,7 @@
   const localAll = window.all;
   const localPut = window.put;
   const localRenderAll = window.renderAll;
+  const localEnter = window.enter;
 
   function msg(error) {
     return error?.message || String(error || "حدث خطأ غير معروف");
@@ -81,6 +82,22 @@
     await localRenderAll();
   }
 
+  function subscribeRealtime() {
+    if (realtimeChannel) sb.removeChannel(realtimeChannel);
+    realtimeChannel = sb.channel("catalog-live-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "catalog_products" }, () => loadCloudCatalog().catch(e => console.warn("Live sync:", e)))
+      .on("postgres_changes", { event: "*", schema: "public", table: "catalog_prices" }, () => loadCloudCatalog().catch(e => console.warn("Live sync:", e)))
+      .on("postgres_changes", { event: "*", schema: "public", table: "catalog_profiles" }, payload => {
+        if (payload.new?.user_id === me?.id && payload.new?.is_active === false) window.logout();
+      })
+      .subscribe();
+  }
+
+  window.enter = function() {
+    localEnter();
+    $("roleLabel").textContent = me.role === "admin" ? "إدارة سحابية — البيانات مشتركة بين الأجهزة" : "عرض ومزامنة مباشرة حسب صلاحيات الحساب";
+  };
+
   async function loadSessionUser(user) {
     const profile = await getProfile(user.id);
     me = {
@@ -92,6 +109,7 @@
       cats: profile.allowed_categories || []
     };
     await loadCloudCatalog();
+    subscribeRealtime();
     if (profile.role === "admin") await migrateLocalProducts();
     $("login").classList.add("hidden");
     $("app").classList.remove("hidden");
