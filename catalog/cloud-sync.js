@@ -250,6 +250,30 @@
     $("loginPass").value = "";
   };
 
+  // Use the cloud record directly when opening the edit form.
+  window.editProduct = async function(id) {
+    try {
+      const p = cloudProducts.find(item => String(item.id) === String(id));
+      if (!p) throw new Error("لم يتم العثور على المادة في بيانات السحابة. حدّث الصفحة وحاول مرة ثانية.");
+      editing = p.id;
+      const fields = {
+        fName: p.name, fBarcode: p.barcode, fCategory: p.category,
+        fPack: p.pack, fWeight: p.weight, fBeautiful: p.beautiful,
+        fWholesale: p.wholesale, fMarket: p.market,
+        fOfferBeautiful: p.offerBeautiful, fOfferWholesale: p.offerWholesale,
+        fOfferMarket: p.offerMarket
+      };
+      for (const [id, value] of Object.entries(fields)) $(id).value = value ?? "";
+      imageData = p.image || "";
+      $("imagePreview").src = imageData;
+      $("imagePreview").classList.toggle("hidden", !imageData);
+      $("productFormTitle").textContent = "تعديل مادة";
+      $("productFormTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (error) {
+      alert("تعذر فتح التعديل: " + msg(error));
+    }
+  };
+
   window.saveProduct = async function() {
     const p = formProduct();
     if (!p.name) { alert("اكتب اسم المادة"); return; }
