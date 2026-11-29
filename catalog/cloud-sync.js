@@ -83,7 +83,7 @@
 
   async function loadSessionUser(user) {
     const profile = await getProfile(user.id);
-    window.me = {
+    me = {
       id: user.id,
       user_id: user.id,
       role: profile.role,
@@ -124,7 +124,7 @@
 
   function formProduct() {
     return {
-      id: window.editing || null,
+      id: editing || null,
       name: $("fName").value.trim(),
       barcode: $("fBarcode").value.trim(),
       category: $("fCategory").value.trim(),
@@ -136,7 +136,7 @@
       offerBeautiful: $("fOfferBeautiful").value.trim(),
       offerWholesale: $("fOfferWholesale").value.trim(),
       offerMarket: $("fOfferMarket").value.trim(),
-      image: window.imageData || ""
+      image: imageData || ""
     };
   }
 
@@ -173,7 +173,7 @@
       active: p.active !== false,
       sort_order: Number(p.sort_order || 0),
       updated_at: new Date().toISOString(),
-      updated_by: window.me.id
+      updated_by: me.id
     };
     const { error: productError } = await sb.from("catalog_products").upsert(row, { onConflict: "id" });
     if (productError) throw productError;
@@ -188,7 +188,7 @@
       amount: amount === "" || amount == null ? null : Number(amount),
       offer_text: offer_text || "",
       updated_at: new Date().toISOString(),
-      updated_by: window.me.id
+      updated_by: me.id
     }));
     const { error: priceError } = await sb.from("catalog_prices")
       .upsert(priceRows, { onConflict: "product_id,price_type" });
@@ -215,7 +215,7 @@
 
   window.logout = async function() {
     await sb.auth.signOut();
-    window.me = null;
+    me = null;
     cloudMode = false;
     $("app").classList.add("hidden");
     $("login").classList.remove("hidden");
@@ -227,7 +227,7 @@
     if (!p.name) { alert("اكتب اسم المادة"); return; }
     try {
       await upsertCloudProduct(p);
-      window.editing = null;
+      editing = null;
       window.clearForm();
       await loadCloudCatalog();
       alert("تم حفظ المادة ومزامنتها على جميع الأجهزة.");
@@ -300,15 +300,15 @@
       .select("user_id,display_name,role,allowed_price,allowed_categories,is_active")
       .order("display_name");
     if (error) {
-      $("usersList").innerHTML = '<p class="muted">تعذر تحميل حسابات المندوبين: ' + window.esc(msg(error)) + '</p>';
+      $("usersList").innerHTML = '<p class="muted">تعذر تحميل حسابات المندوبين: ' + esc(msg(error)) + '</p>';
       return;
     }
     const priceNames = { beautiful: "جميلة", wholesale: "جملة", market: "ماركت" };
     $("usersList").innerHTML = data?.length
       ? '<table><tr><th>الاسم</th><th>الدور</th><th>السعر</th><th>التصنيفات</th><th>الحالة</th><th>إجراء</th></tr>' +
-        data.map(u => '<tr><td>' + window.esc(u.display_name) + '<br><small>' + window.esc(u.user_id) + '</small></td><td>' +
+        data.map(u => '<tr><td>' + esc(u.display_name) + '<br><small>' + esc(u.user_id) + '</small></td><td>' +
           (u.role === "admin" ? "مسؤول" : "مندوب") + '</td><td>' + (priceNames[u.allowed_price] || "الكل") +
-          '</td><td>' + window.esc((u.allowed_categories || []).join("، ") || "الكل") +
+          '</td><td>' + esc((u.allowed_categories || []).join("، ") || "الكل") +
           '</td><td>' + (u.is_active ? "مفعّل" : "موقوف") +
           '</td><td>' + (u.role === "rep" ? '<button class="small ' + (u.is_active ? "danger" : "secondary") + '" onclick="toggleRep(' + JSON.stringify(u.user_id) + ',' + (!u.is_active) + ')">' + (u.is_active ? "إيقاف" : "تفعيل") + '</button>' : "—") +
           '</td></tr>').join("") + '</table>'
@@ -382,7 +382,7 @@
   });
 
   window.addEventListener("online", () => {
-    if (window.me?.id) loadCloudCatalog().catch(e => console.warn("Cloud refresh:", e));
+    if (me?.id) loadCloudCatalog().catch(e => console.warn("Cloud refresh:", e));
   });
 
   window.addEventListener("load", () => {
