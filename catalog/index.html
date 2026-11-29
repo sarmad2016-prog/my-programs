@@ -136,7 +136,7 @@ function drawImportMapping(){
   const found=headers.findIndex(h=>aliases.some(a=>norm(a)===norm(h)));
   return '<label class="field"><span>'+label+'</span><select data-import-field="'+key+'">'+options+'</select></label>';
  }).join("");
- $("importPreview").innerHTML='<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">مطابقة أعمدة ملف Excel</h3><label style="display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px"><input id="importHeaderToggle" type="checkbox" style="width:auto" '+(hasHeader?'checked':'')+'> اعتبار السطر الأول سطر تسمية للأعمدة</label><div class="muted">حدد العمود المقابل لكل معلومة. يمكن ترك الأعمدة غير الموجودة بدون اختيار. اسم المادة مطلوب.</div><div class="formgrid" id="importMappings">'+selectors+'</div><div class="notice">عدد الصفوف في الملف: '+(pendingSheetRows.length-(hasHeader?1:0))+'</div><div class="toolbar"><button onclick="confirmImport()">حفظ واستيراد المواد</button><button class="secondary" onclick="cancelImport()">إلغاء</button></div></div>';
+ $("importPreview").innerHTML='<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">مطابقة أعمدة ملف Excel</h3><label style="display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px"><input id="importHeaderToggle" type="checkbox" style="width:auto" '+(hasHeader?'checked':'')+'> اعتبار السطر الأول سطر تسمية للأعمدة</label><div class="muted">حدد العمود المقابل لكل معلومة. يمكن ترك الأعمدة غير الموجودة بدون اختيار. كل الحقول اختيارية، وتكدر تترك أي عمود بدون مطابقة.</div><div class="formgrid" id="importMappings">'+selectors+'</div><div class="notice">عدد الصفوف في الملف: '+(pendingSheetRows.length-(hasHeader?1:0))+'</div><div class="toolbar"><button onclick="confirmImport()">حفظ واستيراد المواد</button><button class="secondary" onclick="cancelImport()">إلغاء</button></div></div>';
  $("importMappings").querySelectorAll("select").forEach(sel=>{
   const field=importFields.find(x=>x[0]===sel.dataset.importField);
   const found=headers.findIndex(h=>field[2].some(a=>norm(a)===norm(h)));
@@ -146,7 +146,6 @@ function drawImportMapping(){
 }
 function getMappedImportRows(){
  const selects={};$("importMappings").querySelectorAll("select").forEach(s=>selects[s.dataset.importField]=s.value);
- if(selects.name===""){alert("حدد عمود اسم المادة؛ باقي الحقول اختيارية.");return null}
  const data=pendingSheetRows.slice(pendingSheetHasHeader?1:0);
  return data.map(row=>{
   const out={};
@@ -162,14 +161,14 @@ function getMappedImportRows(){
    }
    out[key]=value;
   }
-  out.name=String(out.name||"").trim();
+  if(out.name!=null)out.name=String(out.name).trim();
   return out;
- }).filter(x=>x.name);
+ }).filter(x=>Object.values(x).some(v=>v!==""&&v!=null));
 }
 function cancelImport(){pendingSheetRows=[];pendingSheetHeaders=[];$("importPreview").innerHTML="";$("xlsxFile").value=""}
 async function confirmImport(){
  const rows=getMappedImportRows();if(!rows)return;
- if(!rows.length){alert("ماكو صفوف تحتوي أسماء مواد صالحة للاستيراد.");return}
+ if(!rows.length){alert("ماكو بيانات فعلية للاستيراد بالصفوف المحددة.");return}
  window.pendingImport=rows;
 }async function backup(){const data={products:await all("products"),users:await all("users"),settings:await all("settings"),createdAt:new Date().toISOString()};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="catalog-backup.json";a.click();URL.revokeObjectURL(a.href)}
 function restore(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!confirm("استعادة النسخة ستضيف/تحدّث البيانات الحالية. متابعة؟"))return;for(const p of d.products||[])await put("products",p);for(const u of d.users||[])await put("users",u);alert("تمت الاستعادة");renderAll()}catch(e){alert("ملف النسخة غير صالح")}input.value=""};r.readAsText(f)}
