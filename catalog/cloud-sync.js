@@ -211,6 +211,16 @@
     const { error: priceError } = await sb.from("catalog_prices")
       .upsert(priceRows, { onConflict: "product_id,price_type" });
     if (priceError) throw priceError;
+    const cached = {
+      id, name: row.name, barcode: row.barcode || "", category: row.category,
+      pack: row.pack, weight: row.weight, image_path: imagePath || "",
+      image: p.image?.startsWith("data:image/") ? p.image : (current?.image || ""),
+      beautiful: p.beautiful ?? "", wholesale: p.wholesale ?? "", market: p.market ?? "",
+      offerBeautiful: p.offerBeautiful || "", offerWholesale: p.offerWholesale || "",
+      offerMarket: p.offerMarket || "", active: row.active, sort_order: row.sort_order
+    };
+    cloudProducts = cloudProducts.filter(x => x.id !== id && (!row.barcode || x.barcode !== row.barcode));
+    cloudProducts.push(cached);
     return id;
   }
 
