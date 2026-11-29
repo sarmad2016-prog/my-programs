@@ -191,9 +191,9 @@
       id,
       barcode: p.barcode ? String(p.barcode).trim() : null,
       name: String(p.name).trim(),
-      category: p.category || "",
-      pack: p.pack || "",
-      weight: p.weight || "",
+      category: p.category ?? current?.category ?? "",
+      pack: p.pack ?? current?.pack ?? "",
+      weight: p.weight ?? current?.weight ?? "",
       image_path: imagePath,
       active: p.active !== false,
       sort_order: Number(p.sort_order || 0),
@@ -204,9 +204,9 @@
     if (productError) throw productError;
 
     const priceRows = [
-      ["beautiful", p.beautiful, p.offerBeautiful],
-      ["wholesale", p.wholesale, p.offerWholesale],
-      ["market", p.market, p.offerMarket]
+      ["beautiful", p.beautiful ?? current?.beautiful ?? "", p.offerBeautiful ?? current?.offerBeautiful ?? ""],
+      ["wholesale", p.wholesale ?? current?.wholesale ?? "", p.offerWholesale ?? current?.offerWholesale ?? ""],
+      ["market", p.market ?? current?.market ?? "", p.offerMarket ?? current?.offerMarket ?? ""]
     ].map(([price_type, amount, offer_text]) => ({
       product_id: id,
       price_type,
@@ -222,9 +222,9 @@
       id, name: row.name, barcode: row.barcode || "", category: row.category,
       pack: row.pack, weight: row.weight, image_path: imagePath || "",
       image: p.image?.startsWith("data:image/") ? p.image : (current?.image || ""),
-      beautiful: p.beautiful ?? "", wholesale: p.wholesale ?? "", market: p.market ?? "",
-      offerBeautiful: p.offerBeautiful || "", offerWholesale: p.offerWholesale || "",
-      offerMarket: p.offerMarket || "", active: row.active, sort_order: row.sort_order
+      beautiful: p.beautiful ?? current?.beautiful ?? "", wholesale: p.wholesale ?? current?.wholesale ?? "", market: p.market ?? current?.market ?? "",
+      offerBeautiful: p.offerBeautiful ?? current?.offerBeautiful ?? "", offerWholesale: p.offerWholesale ?? current?.offerWholesale ?? "",
+      offerMarket: p.offerMarket ?? current?.offerMarket ?? "", active: row.active, sort_order: row.sort_order
     };
     cloudProducts = cloudProducts.filter(x => x.id !== id && (!row.barcode || x.barcode !== row.barcode));
     cloudProducts.push(cached);
@@ -355,15 +355,24 @@
 
   window.confirmImport = async function() {
     const rows = window.pendingImport || [];
+    if (!rows.length) { alert("ماكو مواد جاهزة للاستيراد."); return; }
+    const button = document.querySelector("#importPreview button");
+    if (button) { button.disabled = true; button.textContent = "جارٍ الحفظ..."; }
+    let saved = 0;
     try {
-      for (const row of rows) await upsertCloudProduct(row);
+      for (const row of rows) {
+        await upsertCloudProduct(row);
+        saved++;
+      }
       window.pendingImport = null;
-      $("importPreview").innerHTML = "";
+      if (typeof cancelImport === "function") cancelImport();
       await loadCloudCatalog();
-      alert("تم استيراد " + rows.length + " مادة ومزامنتها مع السحابة.");
+      alert("تم الحفظ بنجاح.\nعدد المواد التي تم استيرادها: " + saved);
     } catch (error) {
-      alert("توقف الاستيراد عند حدوث خطأ: " + msg(error));
-      await loadCloudCatalog();
+      await loadCloudCatalog().catch(() => {});
+      alert("تم حفظ " + saved + " مادة من أصل " + rows.length + ".\nتعذر إكمال الاستيراد: " + msg(error));
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "حفظ واستيراد المواد"; }
     }
   };
 
