@@ -250,7 +250,7 @@
     const email = $("loginUser").value.trim();
     const password = $("loginPass").value;
     if (!email || !password) { alert("أدخل البريد الإلكتروني وكلمة المرور."); return; }
-    const btn = document.querySelector("#login button");
+    const btn = document.querySelector('#login button[onclick="login()"]');
     if (btn) btn.disabled = true;
     try {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
