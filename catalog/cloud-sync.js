@@ -33,9 +33,8 @@
 
   async function signedImage(path) {
     if (!path) return "";
-    const { data, error } = await sb.storage.from("catalog-images").createSignedUrl(path, 3600);
-    if (error) return "";
-    return data?.signedUrl || "";
+    const { data } = sb.storage.from("catalog-images").getPublicUrl(path);
+    return data?.publicUrl || "";
   }
 
   async function loadCloudCatalog() {
@@ -79,7 +78,15 @@
     for (const p of cloudProducts) {
       try { await localPut("products", p); } catch (_) {}
     }
-    await localRenderAll();
+    const categorySelect = $("visitorCategory");
+    if (categorySelect) {
+      const selected = categorySelect.value;
+      const categories = [...new Set(cloudProducts.map(p => p.category).filter(Boolean))].sort((a,b) => a.localeCompare(b, "ar"));
+      categorySelect.innerHTML = '<option value="">كل التصنيفات</option>' +
+        categories.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("");
+      if (categories.includes(selected)) categorySelect.value = selected;
+    }
+    if (me) await localRenderAll();
   }
 
   function subscribeRealtime() {
@@ -224,6 +231,21 @@
     return id;
   }
 
+  window.enterVisitor = async function() {
+    const display = $("visitorName").value.trim();
+    const price = $("visitorPrice").value;
+    const category = $("visitorCategory").value;
+    if (!display) { alert("اكتب اسمك أولاً."); $("visitorName").focus(); return; }
+    if (!cloudProducts.length) {
+      try { await loadCloudCatalog(); }
+      catch (error) { alert("تعذر تحميل الكتالوج: " + msg(error)); return; }
+    }
+    me = { role: "rep", display, price, cats: category ? [category] : [] };
+    activeCat = category || "الكل";
+    await window.enter();
+    subscribeRealtime();
+  };
+
   window.login = async function() {
     const email = $("loginUser").value.trim();
     const password = $("loginPass").value;
@@ -242,12 +264,18 @@
   };
 
   window.logout = async function() {
-    await sb.auth.signOut();
+    try { await sb.auth.signOut(); } catch (_) {}
     me = null;
-    cloudMode = false;
     $("app").classList.add("hidden");
     $("login").classList.remove("hidden");
     $("loginPass").value = "";
+    $("visitorName").value = "";
+    activeCat = "الكل";
+  };
+
+  window.renderUsers = async function() {
+    const el = $("usersList");
+    if (el) el.innerHTML = "";
   };
 
   // Use the cloud record directly when opening the edit form.
@@ -289,20 +317,40 @@
   };
 
   window.deleteProduct = async function(id) {
+    if (me?.role !== "admin") { alert("الحذف متاح للمسؤول فقط."); return; }
     if (!confirm("تأكيد حذف المادة من جميع الأجهزة؟")) return;
     try {
-      const p = cloudProducts.find(x => x.id === id);
+      const p = cloudProducts.find(x => String(x.id) === String(id));
       const { error: priceError } = await sb.from("catalog_prices").delete().eq("product_id", id);
       if (priceError) throw priceError;
-      const { error } = await sb.from("catalog_products").delete().eq("id", id);
+      const { data: deleted, error } = await sb.from("catalog_products").delete().eq("id", id).select("id");
       if (error) throw error;
+      if (!deleted?.length) throw new Error("لم يتم حذف المادة. تأكد من صلاحيات المسؤول ثم حدّث الصفحة.");
       if (p?.image_path) {
-        await sb.storage.from("catalog-images").remove([p.image_path]);
+        const { error: imageError } = await sb.storage.from("catalog-images").remove([p.image_path]);
+        if (imageError) console.warn("Image cleanup:", imageError.message);
       }
       await loadCloudCatalog();
+      alert("تم حذف المادة.");
     } catch (error) {
       alert("تعذر حذف المادة: " + msg(error));
     }
+  };
+
+  window.renderAdmin = async function(ps) {
+    const root = $("adminProducts");
+    root.innerHTML = '<table><thead><tr><th>المادة</th><th>الباركود</th><th>التصنيف</th><th>جميلة</th><th>جملة</th><th>ماركت</th><th>إجراء</th></tr></thead><tbody>' +
+      ps.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.barcode) + '</td><td>' + esc(p.category) +
+      '</td><td>' + fmt(p.beautiful) + '</td><td>' + fmt(p.wholesale) + '</td><td>' + fmt(p.market) +
+      '</td><td><button type="button" class="small secondary" data-edit-id="' + esc(p.id) + '">تعديل</button> ' +
+      '<button type="button" class="small danger" data-delete-id="' + esc(p.id) + '">حذف</button></td></tr>').join("") +
+      '</tbody></table>';
+    root.querySelectorAll("[data-edit-id]").forEach(button => {
+      button.addEventListener("click", () => window.editProduct(button.dataset.editId));
+    });
+    root.querySelectorAll("[data-delete-id]").forEach(button => {
+      button.addEventListener("click", () => window.deleteProduct(button.dataset.deleteId));
+    });
   };
 
   window.confirmImport = async function() {
@@ -419,6 +467,10 @@
       if (error) throw error;
       if (data.session?.user) {
         await loadSessionUser(data.session.user);
+      } else {
+        me = { role: "rep", display: "", price: "beautiful", cats: [] };
+        await loadCloudCatalog();
+        subscribeRealtime();
       }
     } catch (error) {
       $("login").classList.remove("hidden");
