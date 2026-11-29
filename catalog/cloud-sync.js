@@ -178,7 +178,6 @@
   }
 
   async function upsertCloudProduct(p) {
-    if (!p.name?.trim()) return;
     let current = null;
     if (p.id && cloudProducts.some(x => x.id === p.id)) current = cloudProducts.find(x => x.id === p.id);
     if (!current && p.barcode) current = cloudProducts.find(x => x.barcode === String(p.barcode));
@@ -189,8 +188,8 @@
 
     const row = {
       id,
-      barcode: p.barcode ? String(p.barcode).trim() : null,
-      name: String(p.name).trim(),
+      barcode: p.barcode == null || String(p.barcode).trim() === "" ? (current?.barcode || null) : String(p.barcode).trim(),
+      name: p.name == null ? (current?.name || "") : String(p.name).trim(),
       category: p.category ?? current?.category ?? "",
       pack: p.pack ?? current?.pack ?? "",
       weight: p.weight ?? current?.weight ?? "",
