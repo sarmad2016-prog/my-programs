@@ -286,30 +286,32 @@
   };
 
   window.saveUser = async function() {
-    const userId = $("uName").value.trim();
+    const email = $("uName").value.trim();
+    const password = $("uPass").value;
     const display = $("uDisplay").value.trim();
     const price = $("uPrice").value;
     const cats = $("uCats").value.split(/[،,]/).map(x => x.trim()).filter(Boolean);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
-      alert("أدخل UUID الصحيح لحساب المندوب الذي أنشأته في Authentication > Users.");
+    if (!email || !password || !display) {
+      alert("أدخل البريد الإلكتروني وكلمة المرور واسم المندوب.");
       return;
     }
     try {
-      const { error } = await sb.from("catalog_profiles").upsert({
-        user_id: userId,
-        display_name: display || "مندوب",
-        role: "rep",
-        allowed_price: price,
-        allowed_categories: cats,
-        is_active: true,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" });
+      const { data, error } = await sb.functions.invoke("catalog-create-rep", {
+        body: {
+          email,
+          password,
+          display_name: display,
+          allowed_price: price,
+          allowed_categories: cats
+        }
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       ["uName", "uPass", "uDisplay", "uCats"].forEach(id => $(id).value = "");
       await window.renderUsers();
-      alert("تم حفظ صلاحيات المندوب على السحابة.");
+      alert("تم إنشاء حساب المندوب وحفظ صلاحياته على السحابة.");
     } catch (error) {
-      alert("تعذر حفظ الصلاحيات: " + msg(error));
+      alert("تعذر إنشاء حساب المندوب: " + msg(error));
     }
   };
 
