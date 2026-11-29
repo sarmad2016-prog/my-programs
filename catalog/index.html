@@ -4,7 +4,6 @@
 <meta name="theme-color" content="#174f39"><meta name="description" content="كتالوج المنتجات والأسعار والعروض">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
 <title>كتالوج المنتجات</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--green:#174f39;--green2:#287653;--gold:#d4ad55;--cream:#f8f5eb;--ink:#20342a;--muted:#748078;--line:#e5e9e2;--card:#fff;--bg:#f2f5ef;--shadow:0 10px 28px #173d2810}
@@ -21,7 +20,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
 </style></head><body>
 <header><div class="brand"><img src="./icon.svg"><div><b>كتالوج المنتجات</b><small id="subhead">عرض المواد والأسعار والعروض</small></div></div><button class="small secondary" id="themeBtn" onclick="toggleTheme()">◐</button><button class="small gold hidden" id="installBtn">تثبيت</button></header>
 <main>
-<section id="login" class="panel login">
+<section id="login" class="panel login hidden">
  <h2 style="margin-top:0">أهلاً بيك</h2>
  
  <div class="field"><label>البريد الإلكتروني</label><input id="loginUser" type="email" autocomplete="username" placeholder="البريد الإلكتروني"></div>
@@ -29,7 +28,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
  <button style="width:100%" onclick="login()">دخول</button>
 
 </section>
-<section id="app" class="hidden">
+<section id="app">
  <div class="panel"><div class="toolbar"><div style="flex:1"><b id="welcome">الكتالوج</b><div class="muted" id="roleLabel"></div></div><button class="secondary small" onclick="logout()">خروج</button></div>
  <div class="stats"><div class="stat"><span class="muted">المواد</span><b id="statProducts">0</b></div><div class="stat"><span class="muted">التصنيفات</span><b id="statCats">0</b></div><div class="stat"><span class="muted">العروض</span><b id="statOffers">0</b></div></div></div>
  <nav class="tabs" id="tabs"></nav>
@@ -62,7 +61,7 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.rand
 async function setupAdmin(){await ready();const s=(await all("settings"))[0];if(s&&s.adminPin){alert("تمت تهيئة المسؤول مسبقاً على هذا المتصفح.");return}const p=prompt("عيّن رمز مسؤول لهذا المتصفح (6 أرقام على الأقل):");if(!p||p.length<6){alert("الرمز يجب أن يكون 6 خانات على الأقل");return}await put("settings",{id:"main",adminPin:p,theme:"light"});alert("تم إنشاء المسؤول المحلي. هذا الرمز لا يحمي البيانات على الإنترنت؛ الحماية المشتركة ستُفعّل بعد ربط Supabase.");}
 let readyPromise;function ready(){return readyPromise||(readyPromise=openDB())}
 async function login(){await ready();const name=$("loginUser").value.trim(),pass=$("loginPass").value;const s=(await all("settings"))[0];if(name==="admin"&&s&&pass===s.adminPin){me={role:"admin",name:"المسؤول",price:"all",cats:[]};enter();return}const u=(await all("users")).find(x=>x.username===name&&x.password===pass&&x.active!==false);if(!u){alert("بيانات الدخول غير صحيحة");return}me={...u,role:"rep"};enter()}
-function enter(){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("welcome").textContent="أهلاً "+me.display;$("roleLabel").textContent=me.role==="admin"?"نسخة المسؤول — إدارة محلية تجريبية":"نسخة المندوب — عرض فقط";$("adminView").classList.toggle("hidden",me.role!=="admin");$("catalogView").classList.toggle("hidden",false);$("tabs").innerHTML=me.role==="admin"?'<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>':'<button class="active">الكتالوج</button>';if(me.role==="rep")$("priceSelect").value=me.price; $("priceSelect").disabled=me.role==="rep";renderAll()}
+function enter(){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("welcome").textContent="أهلاً "+me.display;$("roleLabel").textContent=me.role==="admin"?"إدارة محلية — الحفظ على هذا المتصفح":"عرض محلي";$("adminView").classList.toggle("hidden",me.role!=="admin");$("catalogView").classList.toggle("hidden",false);$("tabs").innerHTML=me.role==="admin"?'<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>':'<button class="active">الكتالوج</button>';if(me.role==="rep")$("priceSelect").value=me.price; $("priceSelect").disabled=me.role==="rep";renderAll()}
 function showTab(which,b){$("catalogView").classList.toggle("hidden",which!=="catalog");$("adminView").classList.toggle("hidden",which!=="admin");document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}
 function logout(){me=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");$("loginPass").value=""}
 function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("catalogTheme",document.body.classList.contains("dark")?"dark":"light")}
@@ -91,183 +90,20 @@ async function backup(){const data={products:await all("products"),users:await a
 function restore(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!confirm("استعادة النسخة ستضيف/تحدّث البيانات الحالية. متابعة؟"))return;for(const p of d.products||[])await put("products",p);for(const u of d.users||[])await put("users",u);alert("تمت الاستعادة");renderAll()}catch(e){alert("ملف النسخة غير صالح")}input.value=""};r.readAsText(f)}
 if(localStorage.getItem("catalogTheme")==="dark")document.body.classList.add("dark");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden")});$("installBtn").onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden")};
-ready().then(async()=>{const s=(await all("settings"))[0];if(s?.theme==="dark")document.body.classList.add("dark")});
+ready().then(async()=>{
+  const s=(await all("settings"))[0];
+  if(s?.theme==="dark")document.body.classList.add("dark");
+  me={role:"admin",display:"المسؤول",price:"all",cats:[]};
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("welcome").textContent="الكتالوج المحلي";
+  $("roleLabel").textContent="الحفظ على هذا المتصفح";
+  $("adminView").classList.remove("hidden");
+  $("catalogView").classList.remove("hidden");
+  $("priceSelect").disabled=false;
+  $("tabs").innerHTML='<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>';
+  await renderAll();
+});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-
-/* Supabase cloud connection */
-const SUPABASE_URL = "https://csakeghvanblrkjhezbb.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KOAsdw_IdGwE3NlSu7Wlzg_WsxBiEZA";
-const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-let cloudPrices = [], cloudProducts = [];
-async function login(){
-  const email=$("loginUser").value.trim(), password=$("loginPass").value;
-  if(!email || !password){alert("اكتب البريد الإلكتروني وكلمة المرور");return}
-  const {data,error}=await cloud.auth.signInWithPassword({email,password});
-  if(error){alert("تعذر تسجيل الدخول: "+error.message);return}
-  const {data:profile,error:pe}=await cloud.from("catalog_profiles").select("*").eq("user_id",data.user.id).single();
-  if(pe || !profile || !profile.is_active){
-    await cloud.auth.signOut();
-    alert("هذا الحساب غير مفعّل في كتالوج المنتجات. تواصل مع المسؤول.");
-    return;
-  }
-  me={id:data.user.id,role:profile.role,display:profile.display_name||email,price:profile.allowed_price||"beautiful",cats:profile.allowed_categories||[]};
-  $("login").classList.add("hidden");$("app").classList.remove("hidden");
-  $("welcome").textContent="أهلاً "+me.display;
-  $("roleLabel").textContent=me.role==="admin"?"نسخة المسؤول — متصلة بالسحابة":"نسخة المندوب — عرض حسب الصلاحيات";
-  $("adminView").classList.toggle("hidden",me.role!=="admin");
-  $("priceSelect").value=me.role==="admin"?"beautiful":me.price;
-  $("priceSelect").disabled=me.role!=="admin";
-  $("tabs").innerHTML=me.role==="admin"?'<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>':'<button class="active">الكتالوج</button>';
-  await renderAll();
-}
-async function logout(){await cloud.auth.signOut();me=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");$("loginPass").value=""}
-async function renderAll(){
-  const {data:ps,error}=await cloud.from("catalog_products").select("*").eq("active",true).order("sort_order").order("name");
-  if(error){alert("تعذر تحميل المنتجات: "+error.message);return}
-  const {data:prices,error:priceError}=await cloud.from("catalog_prices").select("*");
-  if(priceError){alert("تعذر تحميل الأسعار المسموحة: "+priceError.message);return}
-  cloudProducts=ps||[];cloudPrices=prices||[];
-  const cats=[...new Set(cloudProducts.map(p=>p.category).filter(Boolean))];
-  $("statProducts").textContent=cloudProducts.length;$("statCats").textContent=cats.length;
-  $("statOffers").textContent=cloudPrices.filter(p=>p.offer_text).length;
-  $("catList").innerHTML=cats.map(x=>'<option value="'+esc(x)+'">').join("");
-  $("categoryChips").innerHTML=["الكل",...cats].filter(x=>me.role==="admin"||!me.cats.length||me.cats.includes(x)).map(x=>'<button class="'+(activeCat===x?'active':'')+'" onclick="setCat('+JSON.stringify(x).replace(/"/g,'&quot;')+')">'+esc(x)+'</button>').join("");
-  await renderProducts();
-  if(me.role==="admin"){await renderAdmin(cloudProducts);await renderCloudProfiles();await renderOffers(cloudProducts)}
-}
-async function renderProducts(){
-  const q=$("search").value.trim().toLowerCase(),type=$("priceSelect").value;
-  let rows=cloudProducts.filter(p=>(activeCat==="الكل"||p.category===activeCat)&&(!q||[p.name,p.barcode,p.category].join(" ").toLowerCase().includes(q)));
-  if(me.role!=="admin"&&me.cats.length)rows=rows.filter(p=>me.cats.includes(p.category));
-  const html=[];
-  for(const p of rows){
-    const pr=cloudPrices.find(x=>x.product_id===p.id&&x.price_type===type);
-    let image="";
-    if(p.image_path){const {data}=await cloud.storage.from("catalog-images").createSignedUrl(p.image_path,3600);image=data?.signedUrl||""}
-    html.push('<article class="product"><div class="photo">'+(image?'<img src="'+image+'">':'▧')+'</div><div class="pbody"><span class="tag">'+esc(p.category||"بدون تصنيف")+'</span><h3>'+esc(p.name)+'</h3><div class="muted">'+(p.barcode?'باركود: '+esc(p.barcode):'')+'</div>'+(pr?.offer_text?'<div class="offer">'+esc(pr.offer_text)+'</div>':'')+'<div class="price">'+fmt(pr?.amount)+'</div></div></article>');
-  }
-  $("products").innerHTML=html.length?html.join(""):'<div class="empty">ماكو مواد مطابقة للبحث حالياً</div>';
-}
-async function renderAdmin(ps){
-  $("adminProducts").innerHTML='<table><thead><tr><th>المادة</th><th>الباركود</th><th>التصنيف</th><th>جميلة</th><th>جملة</th><th>ماركت</th><th>إجراء</th></tr></thead><tbody>'+ps.map(p=>{
-    const val=t=>{const x=cloudPrices.find(z=>z.product_id===p.id&&z.price_type===t);return fmt(x?.amount)};
-    return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.barcode)+'</td><td>'+esc(p.category)+'</td><td>'+val("beautiful")+'</td><td>'+val("wholesale")+'</td><td>'+val("market")+'</td><td><button class="small secondary" onclick="editCloudProduct('+JSON.stringify(p.id)+')">تعديل</button> <button class="small danger" onclick="deleteProduct('+JSON.stringify(p.id)+')">حذف</button></td></tr>'
-  }).join("")+'</tbody></table>';
-}
-async function editCloudProduct(id){
-  const p=cloudProducts.find(x=>x.id===id);if(!p)return;
-  editing=id;
-  $("fName").value=p.name||"";$("fBarcode").value=p.barcode||"";$("fCategory").value=p.category||"";
-  $("fPack").value=p.pack||"";$("fWeight").value=p.weight||"";
-  for(const t of ["beautiful","wholesale","market"]){const x=cloudPrices.find(z=>z.product_id===id&&z.price_type===t);$("f"+t[0].toUpperCase()+t.slice(1)).value=x?.amount??"";$("fOffer"+t[0].toUpperCase()+t.slice(1)).value=x?.offer_text||""}
-  imageData="";$("imagePreview").classList.add("hidden");$("productFormTitle").textContent="تعديل مادة";
-  document.getElementById("productFormTitle").scrollIntoView({behavior:"smooth"});
-}
-async function saveProduct(){
-  const name=$("fName").value.trim();if(!name){alert("اكتب اسم المادة");return}
-  const payload={name,barcode:$("fBarcode").value.trim()||null,category:$("fCategory").value.trim(),pack:$("fPack").value.trim(),weight:$("fWeight").value.trim(),updated_at:new Date().toISOString(),updated_by:me.id};
-  let id=editing;
-  let result;
-  if(id){result=await cloud.from("catalog_products").update(payload).eq("id",id).select().single()}
-  else{result=await cloud.from("catalog_products").insert(payload).select().single()}
-  if(result.error){alert("تعذر حفظ المادة: "+result.error.message);return}
-  id=result.data.id;
-  for(const t of ["beautiful","wholesale","market"]){
-    const field=t[0].toUpperCase()+t.slice(1);
-    const amount=$("f"+field).value;
-    const offer=$("fOffer"+field).value.trim();
-    const {error}=await cloud.from("catalog_prices").upsert({product_id:id,price_type:t,amount:amount===""?null:Number(amount),offer_text:offer,updated_at:new Date().toISOString(),updated_by:me.id},{onConflict:"product_id,price_type"});
-    if(error){alert("تم حفظ المادة لكن تعذر حفظ أحد الأسعار: "+error.message);return}
-  }
-  clearForm();editing=null;await renderAll();alert("تم حفظ المادة في قاعدة البيانات السحابية");
-}
-async function deleteProduct(id){
-  if(!confirm("تأكيد حذف المادة؟"))return;
-  const {error}=await cloud.from("catalog_products").delete().eq("id",id);
-  if(error){alert("تعذر الحذف: "+error.message);return}
-  await renderAll();
-}
-async function renderCloudProfiles(){
-  const {data,error}=await cloud.from("catalog_profiles").select("user_id,display_name,role,allowed_price,allowed_categories,is_active");
-  if(error){$("usersList").innerHTML='<p class="muted">تعذر تحميل المستخدمين: '+esc(error.message)+'</p>';return}
-  $("usersList").innerHTML='<p class="muted">إنشاء حسابات الدخول يتم من Authentication → Users في Supabase. بعد إنشاء الحساب، أضف ملفه وصلاحياته هنا لاحقاً. الحسابات الحالية:</p><table><tr><th>الاسم</th><th>الدور</th><th>الحالة</th><th>السعر</th><th>التصنيفات</th></tr>'+data.map(u=>'<tr><td>'+esc(u.display_name)+'</td><td>'+esc(u.role)+'</td><td>'+(u.is_active?"فعال":"موقوف")+'</td><td>'+esc(u.allowed_price||"كل الأسعار")+'</td><td>'+esc((u.allowed_categories||[]).join("، ")||"الكل")+'</td></tr>').join("")+'</table>';
-}
-async function renderOffers(){const rows=cloudPrices.filter(x=>x.offer_text);$("offersList").innerHTML=rows.length?rows.map(x=>{const p=cloudProducts.find(y=>y.id===x.product_id);return p?'<div class="toolbar"><b>'+esc(p.name)+'</b><span class="offer">'+esc(x.price_type)+' · '+esc(x.offer_text)+'</span></div>':''}).join(""):'<p class="muted">لا توجد عروض مضافة.</p>'}
-
-
-async function saveProduct(){
-  const name=$("fName").value.trim();
-  if(!name){alert("اكتب اسم المادة");return}
-  const barcode=$("fBarcode").value.trim()||null;
-  const payload={name,barcode,category:$("fCategory").value.trim(),pack:$("fPack").value.trim(),weight:$("fWeight").value.trim(),updated_at:new Date().toISOString(),updated_by:me.id};
-  let id=editing;
-  let result;
-  if(id){
-    result=await cloud.from("catalog_products").update(payload).eq("id",id).select().single();
-  }else{
-    let existing=null;
-    if(barcode){
-      const found=await cloud.from("catalog_products").select("id").eq("barcode",barcode).maybeSingle();
-      if(found.error){alert("تعذر التحقق من الباركود: "+found.error.message);return}
-      existing=found.data;
-    }
-    if(existing){
-      id=existing.id;
-      result=await cloud.from("catalog_products").update(payload).eq("id",id).select().single();
-    }else{
-      result=await cloud.from("catalog_products").insert(payload).select().single();
-    }
-  }
-  if(result.error){alert("تعذر حفظ المادة: "+result.error.message);return}
-  id=result.data.id;
-  if(imageData){
-    try{
-      const blob=await (await fetch(imageData)).blob();
-      const path=id+"/"+Date.now()+".jpg";
-      const up=await cloud.storage.from("catalog-images").upload(path,blob,{contentType:"image/jpeg",upsert:true});
-      if(up.error){alert("تم حفظ بيانات المادة لكن تعذر رفع الصورة: "+up.error.message);return}
-      const linked=await cloud.from("catalog_products").update({image_path:path,updated_at:new Date().toISOString()}).eq("id",id);
-      if(linked.error){alert("تم رفع الصورة لكن تعذر ربطها بالمادة: "+linked.error.message);return}
-    }catch(e){alert("تعذر تجهيز الصورة ورفعها: "+e.message);return}
-  }
-  for(const t of ["beautiful","wholesale","market"]){
-    const field=t[0].toUpperCase()+t.slice(1),amount=$("f"+field).value,offer=$("fOffer"+field).value.trim();
-    const {error}=await cloud.from("catalog_prices").upsert({product_id:id,price_type:t,amount:amount===""?null:Number(amount),offer_text:offer,updated_at:new Date().toISOString(),updated_by:me.id},{onConflict:"product_id,price_type"});
-    if(error){alert("تم حفظ المادة لكن تعذر حفظ أحد الأسعار: "+error.message);return}
-  }
-  clearForm();editing=null;await renderAll();alert("تم حفظ المادة والأسعار والصورة بنجاح");
-}
-async function confirmImport(){
-  const rows=window.pendingImport||[];if(!rows.length)return;
-  let added=0,updated=0;
-  for(const x of rows){
-    let old=null;
-    if(x.barcode){const q=await cloud.from("catalog_products").select("id").eq("barcode",x.barcode).maybeSingle();if(q.error){alert(q.error.message);return}old=q.data}
-    else{const q=await cloud.from("catalog_products").select("id").eq("name",x.name).maybeSingle();if(q.error){alert(q.error.message);return}old=q.data}
-    const payload={name:x.name,barcode:x.barcode||null,category:x.category||"",pack:String(x.pack||""),weight:String(x.weight||""),updated_at:new Date().toISOString(),updated_by:me.id};
-    const saved=old?await cloud.from("catalog_products").update(payload).eq("id",old.id).select().single():await cloud.from("catalog_products").insert(payload).select().single();
-    if(saved.error){alert("خطأ باستيراد "+x.name+": "+saved.error.message);return}
-    const id=saved.data.id;
-    for(const t of ["beautiful","wholesale","market"]){
-      const amount=x[t],offer=x["offer"+t[0].toUpperCase()+t.slice(1)]||"";
-      const {error}=await cloud.from("catalog_prices").upsert({product_id:id,price_type:t,amount:amount===""||amount==null?null:Number(amount),offer_text:String(offer),updated_at:new Date().toISOString(),updated_by:me.id},{onConflict:"product_id,price_type"});
-      if(error){alert("تعذر استيراد سعر "+t+" للمادة "+x.name+": "+error.message);return}
-    }
-    if(old)updated++;else added++;
-  }
-  window.pendingImport=null;$("importPreview").innerHTML="";await renderAll();alert("اكتمل الاستيراد السحابي: "+added+" جديد، "+updated+" تحديث");
-}
-async function restoreCloudSession(){
-  const {data}=await cloud.auth.getSession();const user=data?.session?.user;if(!user)return;
-  const {data:profile,error}=await cloud.from("catalog_profiles").select("*").eq("user_id",user.id).single();
-  if(error||!profile||!profile.is_active){await cloud.auth.signOut();return}
-  me={id:user.id,role:profile.role,display:profile.display_name||user.email,price:profile.allowed_price||"beautiful",cats:profile.allowed_categories||[]};
-  $("login").classList.add("hidden");$("app").classList.remove("hidden");$("welcome").textContent="أهلاً "+me.display;
-  $("roleLabel").textContent=me.role==="admin"?"نسخة المسؤول — متصلة بالسحابة":"نسخة المندوب — عرض حسب الصلاحيات";
-  $("adminView").classList.toggle("hidden",me.role!=="admin");$("priceSelect").value=me.price;$("priceSelect").disabled=me.role!=="admin";
-  $("tabs").innerHTML=me.role==="admin"?'<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>':'<button class="active">الكتالوج</button>';
-  await renderAll();
-}
-restoreCloudSession();
 
 </script></body></html>
