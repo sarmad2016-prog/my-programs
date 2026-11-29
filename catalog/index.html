@@ -5,6 +5,7 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
 <title>كتالوج المنتجات</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 <style>
 :root{--green:#174f39;--green2:#287653;--gold:#d4ad55;--cream:#f8f5eb;--ink:#20342a;--muted:#748078;--line:#e5e9e2;--card:#fff;--bg:#f2f5ef;--shadow:0 10px 28px #173d2810}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}body.dark{--cream:#1b2821;--ink:#edf5ee;--muted:#a8b8ad;--line:#34463a;--card:#24342b;--bg:#142019;--shadow:0 10px 28px #0003}
@@ -20,7 +21,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
 </style></head><body>
 <header><div class="brand"><img src="./icon.svg"><div><b>كتالوج المنتجات</b><small id="subhead">عرض المواد والأسعار والعروض</small></div></div><button class="small secondary" id="themeBtn" onclick="toggleTheme()">◐</button><button class="small gold hidden" id="installBtn">تثبيت</button></header>
 <main>
-<section id="login" class="panel login hidden">
+<section id="login" class="panel login">
  <h2 style="margin-top:0">أهلاً بيك</h2>
  
  <div class="field"><label>البريد الإلكتروني</label><input id="loginUser" type="email" autocomplete="username" placeholder="البريد الإلكتروني"></div>
@@ -28,7 +29,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
  <button style="width:100%" onclick="login()">دخول</button>
 
 </section>
-<section id="app">
+<section id="app" class="hidden">
  <div class="panel"><div class="toolbar"><div style="flex:1"><b id="welcome">الكتالوج</b><div class="muted" id="roleLabel"></div></div><button class="secondary small" onclick="logout()">خروج</button></div>
  <div class="stats"><div class="stat"><span class="muted">المواد</span><b id="statProducts">0</b></div><div class="stat"><span class="muted">التصنيفات</span><b id="statCats">0</b></div><div class="stat"><span class="muted">العروض</span><b id="statOffers">0</b></div></div></div>
  <nav class="tabs" id="tabs"></nav>
@@ -43,7 +44,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
    <div class="field wide"><label>صورة المادة (اختيار من الجهاز أو كاميرا الهاتف)</label><input id="fImage" type="file" accept="image/*" capture="environment" onchange="previewImage(this)"><img id="imagePreview" class="hidden" style="max-width:150px;max-height:130px;object-fit:contain;border-radius:10px"></div>
    <div class="field"><label>عرض سعر جميلة</label><input id="fOfferBeautiful" placeholder="عرض جميلة"></div><div class="field"><label>عرض سعر الجملة</label><input id="fOfferWholesale" placeholder="عرض الجملة"></div><div class="field wide"><label>عرض سعر ماركت</label><input id="fOfferMarket" placeholder="عرض ماركت"></div>
   </div><div class="toolbar"><button onclick="saveProduct()">حفظ المادة</button><button class="secondary" onclick="clearForm()">إلغاء</button></div></div>
-  <div class="panel"><h3>المستخدمون والصلاحيات المحلية</h3><div class="formgrid"><div class="field"><label>اسم المستخدم</label><input id="uName" placeholder="اسم الدخول"></div><div class="field"><label>كلمة المرور</label><input id="uPass" type="password" placeholder="كلمة المرور"></div><div class="field"><label>اسم المندوب</label><input id="uDisplay"></div><div class="field"><label>السعر المسموح</label><select id="uPrice"><option value="beautiful">جميلة</option><option value="wholesale">الجملة</option><option value="market">ماركت</option></select></div><div class="field wide"><label>التصنيفات المسموحة (اتركها فارغة للسماح بكل التصنيفات)</label><input id="uCats" placeholder="مثال: كيري، ألبان، عصائر"></div></div><button class="secondary" onclick="saveUser()">إضافة مندوب</button><div id="usersList" class="tablewrap" style="margin-top:12px"></div></div>
+  <div class="panel"><h3>حسابات المندوبين والصلاحيات</h3><p class="muted">أنشئ حساب المندوب أولاً من Supabase ← Authentication ← Users، ثم انسخ UUID الخاص به هنا لتحديد صلاحياته.</p><div class="formgrid"><div class="field"><label>UUID حساب المندوب</label><input id="uName" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div><div class="field" style="display:none"><label>كلمة المرور</label><input id="uPass" type="password"></div><div class="field"><label>اسم المندوب</label><input id="uDisplay"></div><div class="field"><label>السعر المسموح</label><select id="uPrice"><option value="beautiful">جميلة</option><option value="wholesale">الجملة</option><option value="market">ماركت</option></select></div><div class="field wide"><label>التصنيفات المسموحة (اتركها فارغة للسماح بكل التصنيفات)</label><input id="uCats" placeholder="مثال: كيري، ألبان، عصائر"></div></div><button class="secondary" onclick="saveUser()">حفظ صلاحيات المندوب</button><div id="usersList" class="tablewrap" style="margin-top:12px"></div></div>
   <div class="panel"><h3>العروض</h3><p class="muted">تقدر تحدد العرض والسعر لكل مادة، ويظهر للمندوب حسب السعر المسموح لحسابه.</p><div id="offersList"></div></div>
   <div class="panel"><h3>النسخ الاحتياطي</h3><div class="toolbar"><button class="secondary" onclick="backup()">تنزيل نسخة احتياطية</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استعادة نسخة</button><input id="restoreFile" hidden type="file" accept=".json" onchange="restore(this)"></div></div>
  </section>
@@ -89,20 +90,8 @@ async function backup(){const data={products:await all("products"),users:await a
 function restore(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!confirm("استعادة النسخة ستضيف/تحدّث البيانات الحالية. متابعة؟"))return;for(const p of d.products||[])await put("products",p);for(const u of d.users||[])await put("users",u);alert("تمت الاستعادة");renderAll()}catch(e){alert("ملف النسخة غير صالح")}input.value=""};r.readAsText(f)}
 if(localStorage.getItem("catalogTheme")==="dark")document.body.classList.add("dark");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden")});$("installBtn").onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden")};
-ready().then(async()=>{
-  const s=(await all("settings"))[0];
-  if(s?.theme==="dark")document.body.classList.add("dark");
-  me={role:"admin",display:"المسؤول",price:"all",cats:[]};
-  $("login").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("welcome").textContent="الكتالوج المحلي";
-  $("roleLabel").textContent="الحفظ على هذا المتصفح";
-  $("adminView").classList.remove("hidden");
-  $("catalogView").classList.remove("hidden");
-  $("priceSelect").disabled=false;
-  $("tabs").innerHTML='<button class="active" onclick="showTab(\'catalog\',this)">الكتالوج</button><button onclick="showTab(\'admin\',this)">الإدارة</button>';
-  await renderAll();
-});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
-</script></body></html>
+</script>
+<script src="./cloud-sync.js"></script>
+</body></html>
