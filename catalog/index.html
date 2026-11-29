@@ -127,8 +127,8 @@ function importExcel(input){
 }
 function drawImportMapping(){
  const hasHeader=pendingSheetHasHeader;
- const width=Math.max(...pendingSheetRows.map(r=>r.length),0);
- const headers=Array.from({length:width},(_,i)=>hasHeader?(String(pendingSheetRows[0]?.[i]??"").trim()||("عمود "+(i+1))):("العمود "+String.fromCharCode(65+i)));
+ const width=pendingSheetRows.reduce((max,row)=>Math.max(max,row.length),0);
+ const headers=Array.from({length:width},(_,i)=>hasHeader?(String(pendingSheetRows[0]?.[i]??"").trim()||("عمود "+(i+1))):("العمود "+(i+1)));
  pendingSheetHeaders=headers;
  const options='<option value="">— تجاهل العمود —</option>'+headers.map((h,i)=>'<option value="'+i+'">'+esc(h)+'</option>').join("");
  const norm=s=>String(s||"").trim().toLowerCase().replace(/[\s_\-]/g,"");
@@ -149,7 +149,7 @@ function getMappedImportRows(){
  if(selects.name===""){alert("حدد عمود اسم المادة حتى نكدر نستورد البيانات.");return null}
  const data=pendingSheetRows.slice(pendingSheetHasHeader?1:0);
  return data.map(row=>{
-  const out={};for(const [key] of importFields){const idx=selects[key];if(idx!==""&&idx!=null)out[key]=String(row[Number(idx)]??"").trim()}
+  const out={};for(const [key] of importFields){const idx=selects[key];if(idx!==""&&idx!=null){let value=String(row[Number(idx)]??"").trim();if(["beautiful","wholesale","market"].includes(key))value=value.replace(/[٬,،\s]/g,"");out[key]=value}}
   out.name=String(out.name||"").trim();
   return out;
  }).filter(x=>x.name);
