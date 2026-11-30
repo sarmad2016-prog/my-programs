@@ -1575,9 +1575,18 @@ async function mantleSync(silent){
     if(added){log('تعديلات المشرفين','وصلت '+added+' حركة من المشرفين');save();fillEmpSelects();renderAll()}
     var sig={};try{sig=JSON.parse(localStorage.getItem('hrPkgSig_'+mNs())||'{}')}catch(e){}
     var v=liteView(),dir=state.supervisors.map(function(s){return{id:s.id,name:s.name,region:s.region}}),dj=hsh(JSON.stringify(dir));
-    if(sig._d!==dj){await mPut('sups',{list:dir});sig._d=dj}
-    for(var j=0;j<state.supervisors.length;j++){var sp=state.supervisors[j],h=hsh(JSON.stringify(pkgFor(sp.id,v)));
-      if(sig[sp.id]!==h){await mPut('pkg_'+sp.id,pkgFor(sp.id,v));sig[sp.id]=h}}
+    // تحقّق من وجود قائمة المشرفين على MantleDB حتى لو كانت البصمة المحلية تقول إنها أُرسلت سابقاً.
+    var remoteDir=await mGet('sups'),dirMissing=!remoteDir||!Array.isArray(remoteDir.list)||dir.some(function(s){
+      return !remoteDir.list.some(function(r){return r&&r.id===s.id})
+    });
+    if(sig._d!==dj||dirMissing){await mPut('sups',{list:dir});sig._d=dj}
+    // تحقّق من وجود حزمة كل مشرف؛ أعد نشر الحزمة إذا كانت مفقودة أو ناقصة بغض النظر عن البصمة المحلية.
+    for(var j=0;j<state.supervisors.length;j++){
+      var sp=state.supervisors[j],pkg=pkgFor(sp.id,v),h=hsh(JSON.stringify(pkg)),remotePkg=await mGet('pkg_'+sp.id);
+      var pkgMissing=!remotePkg||!Array.isArray(remotePkg.supervisors)||!remotePkg.supervisors.some(function(x){return x&&x.id===sp.id})||
+        !Array.isArray(remotePkg.employees)||!Array.isArray(remotePkg.financial);
+      if(sig[sp.id]!==h||pkgMissing){await mPut('pkg_'+sp.id,pkg);sig[sp.id]=h}
+    }
     for(var k in sig){if(k!=='_d'&&!supById(k)){await mDel('pkg_'+k);await mDel('in_'+k);delete sig[k]}}
     localStorage.setItem('hrPkgSig_'+mNs(),JSON.stringify(sig));
     var d=new Date();setMStat('✅ آخر مزامنة '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(added?' — وصلت '+added+' حركة جديدة':''));
