@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رواتب المشرف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#0f6cbd;--op:#fff;--a:#0b7a6e;--oa:#fff;--ink:#0f6cbd;--bg:#f3f6fa;--card:#fff;--bd:#e2e8f0;--tx:#1f2937;--mu:#64748b;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Cairo',Tahoma,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;max-width:430px;margin:8vh auto 0}
+h2{color:var(--ink);text-align:center;margin-bottom:14px;font-size:18px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;font-size:14px;background:var(--card);color:var(--tx)}
+button{cursor:pointer;border:none;border-radius:8px;padding:10px 16px;font-size:14px;background:var(--a);color:var(--oa)}
+button.w{width:100%;margin-top:12px}button.g{background:#6b7280}button.s{background:#059669}
+.hint{font-size:12px;color:var(--mu);margin-top:8px}
+header{background:var(--p);color:var(--op);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{flex:1}header button{padding:6px 12px;font-size:12px}
+main{padding:14px;max-width:1000px;margin:0 auto}
+.bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}.bar>div{min-width:170px}
+#title{font-weight:700;margin-bottom:8px;color:var(--ink)}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--p);color:var(--op);padding:8px;text-align:right;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--bd)}
+td input{width:90px;padding:6px}
+input.chg{outline:2px solid var(--a)}
+#msg{margin-top:10px;font-weight:600;color:#059669}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="box">
+    <h2>رواتب المشرف</h2>
+    <button class="w s" id="savedBtn" style="display:none" onclick="enterSaved()">📂 المحفوظ سابقاً — <span id="savedName"></span></button>
+    <button class="w g" id="newBtn" style="display:none" onclick="showSetup()">إعداد جديد</button>
+    <div id="setup" style="display:none">
+      <div id="supWrap" style="display:none">
+        <label>اختر اسمك</label><select id="supSel"></select>
+        <button class="w s" onclick="saveEnter()">حفظ ودخول</button>
+      </div>
+      <div id="supMsg" class="hint">⏳ جارٍ جلب الأسماء...</div><div class="hint">تختار اسمك مرة واحدة فقط، وبعدها تدخل من «المحفوظ سابقاً» بدون كلمة مرور.</div>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header><b id="who"></b><span id="st" style="font-size:12px"></span><button onclick="syncNow(false)">🔄 مزامنة</button><button class="g" onclick="forget()">تبديل المشرف</button></header>
+  <main>
+    <div class="bar">
+      <div><label>الشهر</label><input type="month" id="mon" onchange="render()"></div>
+      <button class="s" onclick="saveAll()">💾 حفظ</button>
+      <div style="min-width:80px;max-width:90px"><label>حجم الخط</label><input type="number" id="fs" value="16" onchange="saveFsz()"></div>
+      <div style="min-width:80px;max-width:90px"><label>حجم العناوين</label><input type="number" id="hs" value="18" onchange="saveFsz()"></div>
+      <div style="min-width:110px"><label>المجموع</label><select id="tot"><option value="1">مع مجموع</option><option value="0">بدون مجموع</option></select></div>
+      <button onclick="printReport()">🖨 طباعة</button>
+      <button class="g" onclick="openCols()">⚙ الحقول</button>
+    </div>
+    <div id="title"></div>
+    <div class="wrap"><table id="tb"></table></div>
+    <div id="msg"></div>
+    <div class="hint">عدّل المكافآت أو الاستقطاعات أو السلف أو العقوبات ثم اضغط «حفظ»؛ تُرسل تلقائياً إلى مدير النظام وتتحدث البيانات تلقائياً. يمكنك طباعة تقرير فريقك من زر «طباعة».</div>
+  </main>
+</div>
+
+<dialog id="colsM" style="border:1px solid var(--bd);border-radius:14px;padding:18px;width:min(380px,94vw);background:var(--card);color:var(--tx)">
+  <h2>حقول التقرير</h2><div id="colsB"></div>
+  <div class="hint">«تلقائي»: يظهر الحقل عند وجود قيمة.</div>
+  <button class="w s" onclick="saveCols()">حفظ</button><button class="w g" onclick="$('colsM').close()">إغلاق</button>
+</dialog>
+
+<script>
+var PROF='hrlite_profile',DATA='hrlite_data',EDITS='hrlite_edits',view=null,me=null,edits=[];
+var MB='https://mantledb.sh/v2/',syncing=false,again=false,sTimer=null;
+var AR=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+var TY=[['bonus','العمولات'],['transport','أجور نقل'],['deduction','الاستقطاعات'],['loan','السلف'],['penalty','العقوبات'],['absence','غياب']];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function arr(x){return Array.isArray(x)?x:(x&&typeof x==='object'?Object.values(x):[])}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+/* ---- الألوان (نفس ألوان البرنامج الرئيسي) ---- */
+function h2r(h){h=h.replace('#','');return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function r2hsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+ if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function hsl2h(h,s,l){h=((h%360)+360)%360;var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,r=0,g=0,b=0;
+ if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
+ return '#'+[r,g,b].map(function(v){return ('0'+Math.round((v+m)*255).toString(16)).slice(-2)}).join('')}
+function lum(hex){var c=h2r(hex).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function cr(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function onCol(bg){return cr(bg,'#ffffff')>=cr(bg,'#1a1a1a')?'#ffffff':'#1a1a1a'}
+function readable(hex,bg){var x=r2hsl.apply(null,h2r(hex)),i=0;while(cr(hsl2h(x[0],x[1],x[2]),bg)<4.5&&i++<45)x[2]=Math.max(0,x[2]-.02);return hsl2h(x[0],x[1],x[2])}
+var DEFT={p:'#0f6cbd',a:'#0b7a6e',bg:'#f3f6fa'};
+function applyTheme(t){t=t||DEFT;var hs=r2hsl.apply(null,h2r(t.p)),H=hs[0],S=Math.min(hs[1],.4),card=t.card||'#ffffff';
+  var v={'--p':t.p,'--op':onCol(t.p),'--a':t.a,'--oa':onCol(t.a),'--ink':readable(t.p,card),'--bg':t.bg||hsl2h(H,S,.95),'--card':card,'--bd':hsl2h(H,S*.8,.88)};
+  var s=document.documentElement.style;for(var k in v)s.setProperty(k,v[k])}
+/* ---- MantleDB ---- */
+var NS='hrcopnmdomukhdvx';
+function ns(){return NS}
+function mErr(s){var x=new Error('HTTP '+s);x.status=s;return x}
+async function mReq(p,o){var r;try{r=await fetch(MB+ns()+'/'+p,o)}catch(e){throw mErr(0)}
+  if(r.status===429)localStorage.setItem('hrlite_block',String(Date.now()+9e5));return r}
+async function mGet(p){var r=await mReq(p,{headers:{Accept:'application/json'}});if(r.status===404)return null;if(!r.ok)throw mErr(r.status);return r.json()}
+async function mPut(p,o){var r=await mReq(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});if(!r.ok)throw mErr(r.status)}
+function setSt(s){var m={ok:'✅ متصل',sync:'⏳ مزامنة...',down:'⚠ بدون اتصال — البيانات محفوظة',limit:'⏸ توقف مؤقت'};$('st').textContent=m[s]||''}
+function byName(a,b){return String(a.name).localeCompare(String(b.name),'ar')}
+function noteOf(eid,p){var n='',t=-1;view.financial.concat(edits).forEach(function(x){if(x.type==='note'&&x.empId===eid&&x.date>=p.f&&x.date<=p.t&&(x.ts||0)>=t){t=x.ts||0;n=x.note||''}});return n}
+function toast(t){var d=document.getElementById('toastBox');
+  if(!d){d=document.createElement('div');d.id='toastBox';d.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#059669;color:#fff;padding:10px 24px;border-radius:10px;font-weight:700;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .3s;opacity:0;pointer-events:none';document.body.appendChild(d)}
+  d.textContent=t||'✔ تم الحفظ';d.style.opacity='1';clearTimeout(d._t);d._t=setTimeout(function(){d.style.opacity='0'},2000)}
+function saveFsz(){ls('hrlite_fs',[$('fs').value,$('hs').value])}
+var LC=[['salary','الراتب الأساسي'],['bonus','العمولات'],['transport','أجور نقل'],['deduction','الاستقطاعات'],['loan','السلف'],['penalty','العقوبات'],['absence','غياب'],['net','الصافي'],['note','ملاحظات']];
+function lcfg(){return ls('hrlite_cols')||{}}
+function lvis(k,any){var m=lcfg()[k]||'auto';return m==='show'?true:m==='hide'?false:(k==='salary'||k==='net')?true:any}
+function openCols(){var c=lcfg();$('colsB').innerHTML=LC.map(function(x){var m=c[x[0]]||'auto';
+  return '<label>'+x[1]+'</label><select data-k="'+x[0]+'"><option value="auto"'+(m==='auto'?' selected':'')+'>تلقائي</option><option value="show"'+(m==='show'?' selected':'')+'>إظهار دائماً</option><option value="hide"'+(m==='hide'?' selected':'')+'>إخفاء دائماً</option></select>'}).join('');$('colsM').showModal()}
+function saveCols(){var c={};document.querySelectorAll('#colsB select').forEach(function(s){if(s.value!=='auto')c[s.dataset.k]=s.value});ls('hrlite_cols',c);$('colsM').close();toast()}
+function printReport(){
+  var p=period(),F={b:Math.max(8,parseInt($('fs').value)||16),h:Math.max(8,parseInt($('hs').value)||18)},cs=getComputedStyle(document.documentElement);
+  var rows=view.employees.filter(function(e){return e.supId===me.id}).sort(byName).map(function(e){var v={};
+    TY.forEach(function(t){v[t[0]]=sum(e.id,t[0],p)+(t[0]==='absence'?((e.aa||{})[$('mon').value]||0):0)});
+    var s=parseFloat(e.salary)||0;return{n:e.name,s:s,v:v,net:s+v.bonus+v.transport-v.deduction-v.loan-v.penalty-v.absence,note:noteOf(e.id,p)}});
+  if(!rows.length){alert('لا يوجد مندوبون مرتبطون بك');return}
+  var cols=TY.filter(function(t){return lvis(t[0],rows.some(function(r){return r.v[t[0]]!==0}))}),
+      hs=lvis('salary',true),hnet=lvis('net',true),hn=lvis('note',rows.some(function(r){return !!r.note})),T={s:0,net:0,v:{}};
+  cols.forEach(function(t){T.v[t[0]]=0});
+  var body=rows.map(function(r){T.s+=r.s;T.net+=r.net;cols.forEach(function(t){T.v[t[0]]+=r.v[t[0]]});
+    return '<tr><td class="n">'+esc(r.n)+'</td>'+(hs?'<td>'+r.s+'</td>':'')+cols.map(function(t){return '<td>'+r.v[t[0]]+'</td>'}).join('')+(hnet?'<td><b>'+r.net+'</b></td>':'')+(hn?'<td>'+esc(r.note)+'</td>':'')+'</tr>'}).join('');
+  var ink=cs.getPropertyValue('--ink')||'#0f6cbd',bg=cs.getPropertyValue('--bg')||'#eee';
+  if($('tot').value!=='0')body+='<tr style="background:'+bg+';font-weight:700"><td>الإجمالي</td>'+(hs?'<td>'+T.s+'</td>':'')+cols.map(function(t){return '<td>'+Math.round(T.v[t[0]]*100)/100+'</td>'}).join('')+(hnet?'<td>'+Math.round(T.net*100)/100+'</td>':'')+(hn?'<td></td>':'')+'</tr>';
+  var title='رواتب فريق ('+me.name+') لشهر ('+(+p.f.slice(5,7))+'/'+p.f.slice(0,4)+')',co=(view&&view.company)||{},dd=[co.address,co.phone,co.email].filter(Boolean).join(' — ');
+  var head=(co.name||dd||co.line)?'<div style="text-align:center;margin-bottom:8px">'+(co.name?'<div style="font-weight:700;font-size:'+F.h+'px">'+esc(co.name)+'</div>':'')+(dd?'<div style="font-size:'+Math.max(10,F.b-3)+'px;color:#444">'+esc(dd)+'</div>':'')+(co.line?'<div style="font-size:'+Math.max(10,F.b-3)+'px;color:#444">'+esc(co.line)+'</div>':'')+'</div>':'';
+  var h='<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"><style>*{font-family:"Cairo",Tahoma,sans-serif}body{direction:rtl;padding:30px 30px 55px}h1{text-align:center;color:'+ink+';font-size:'+F.h+'px;margin-bottom:4px}.p{text-align:center;color:#555;font-size:'+(F.b-3)+'px;margin-bottom:14px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px;font-size:'+F.b+'px;text-align:right}td.n{white-space:nowrap}th{background:'+bg+'}.ft{position:fixed;bottom:6mm;left:8mm;direction:rtl;color:#777;font-size:10px}</style></head><body>'+head+'<h1>'+esc(title)+'</h1><div class="p">للفترة من '+p.f+' إلى '+p.t+'</div><table><tr><th>الموظف</th>'+(hs?'<th>الراتب الأساسي</th>':'')+cols.map(function(t){return '<th>'+t[1]+'</th>'}).join('')+(hnet?'<th>الصافي</th>':'')+(hn?'<th>ملاحظات</th>':'')+'</tr>'+body+'</table><div class="ft">برنامج شؤون الموظفين — جميع الحقوق محفوظة © 2026 sarmad</div></body></html>';
+  var w=window.open('','_blank');w.document.write(h);w.document.close();
+  var done=false,go=function(){if(done)return;done=true;w.focus();w.print()};
+  try{w.document.fonts.ready.then(function(){setTimeout(go,300)})}catch(e){}setTimeout(go,2500);
+}
+/* ---- الدخول ---- */
+function boot(){var p=ls(PROF);if(p){$('savedBtn').style.display='';$('newBtn').style.display='';$('savedName').textContent=p.name}else showSetup()}
+function showSetup(){$('setup').style.display='';$('newBtn').style.display='none';loadSups()}
+async function loadSups(){
+  try{var d=await mGet('sups');if(!d||!arr(d.list).length){$('supMsg').textContent='لا توجد أسماء بعد — اطلب من المدير فتح برنامجه الرئيسي ثم أعد المحاولة';return}$('supMsg').textContent=''
+    $('supSel').innerHTML=arr(d.list).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name+' — '+s.region)+'</option>'}).join('');$('supWrap').style.display=''}
+  catch(e){$('supMsg').textContent=e.status===0?'⚠ لا يوجد اتصال بالإنترنت':'⚠ تعذر الجلب ('+e.message+')'}
+}
+async function saveEnter(){
+  var id=$('supSel').value;if(!id)return;
+  if(ls(PROF)&&(ls(EDITS)||[]).some(function(x){return !x.sent})&&!confirm('توجد تعديلات لم تُرسل وسيتم حذفها. متابعة؟'))return;
+  try{var pk=await mGet('pkg_'+id);if(!pk){alert('لم تُنشر بياناتك بعد — اطلب من المدير الضغط على «مزامنة الآن»');return}
+    ls(PROF,{supId:id,name:$('supSel').selectedOptions[0].text.split(' — ')[0],ns:ns()});ls(EDITS,[]);applyPkg(pk);enter()}
+  catch(e){alert('تعذر الجلب ('+e.message+')')}
+}
+function applyPkg(p){
+  view={supervisors:arr(p.supervisors),employees:arr(p.employees),financial:arr(p.financial),theme:p.theme||(view&&view.theme)||null,company:p.company||null};applyTheme(view.theme);
+  var have={};view.financial.forEach(function(x){have[x.id]=1});
+  edits=(ls(EDITS)||[]).filter(function(x){return !have[x.id]});ls(EDITS,edits);ls(DATA,view);
+}
+function enterSaved(){view=ls(DATA);edits=ls(EDITS)||[];if(!view){alert('لا توجد بيانات محفوظة — اختر «إعداد جديد»');return}enter()}
+function enter(){
+  applyTheme(view&&view.theme);
+  var p=ls(PROF);me=view.supervisors.find(function(s){return s.id===p.supId})||{id:p.supId,name:p.name,region:''};
+  $('gate').style.display='none';$('app').style.display='';var co=(view&&view.company)||{};$('who').textContent=(co.name?co.name+' | ':'')+me.name+(me.region?' — '+me.region:'');
+  if(!$('mon').value)$('mon').value=new Date().toISOString().slice(0,7);
+  render();syncNow(true);
+}
+function forget(){
+  if(!confirm('سيتم مسح بيانات هذا المشرف من الجهاز'+((ls(EDITS)||[]).some(function(x){return !x.sent})?' بما فيها تعديلات لم تُرسل':'')+'. متابعة؟'))return;
+  [PROF,DATA,EDITS].forEach(function(k){localStorage.removeItem(k)});location.reload()}
+/* ---- الجدول ---- */
+function period(){var m=$('mon').value,last=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return{f:m+'-01',t:m+'-'+('0'+last).slice(-2)}}
+function sum(eid,type,p){return view.financial.concat(edits).reduce(function(s,x){
+  return x.empId===eid&&(x.type===type||(type==='bonus'&&x.type==='commission'))&&x.date>=p.f&&x.date<=p.t?s+(parseFloat(x.amount)||0):s},0)}
+function render(){
+  var p=period(),emps=view.employees.filter(function(e){return e.supId===me.id}).sort(byName);
+  $('title').textContent='رواتب فريق ('+me.name+') لشهر ('+(+p.f.slice(5,7))+'/'+p.f.slice(0,4)+')';
+  $('tb').innerHTML='<tr><th>الموظف</th><th>الراتب الأساسي</th>'+TY.map(function(t){return '<th>'+t[1]+'</th>'}).join('')+'<th>الصافي</th><th>ملاحظة</th></tr>'+
+   (emps.map(function(e){
+    var c='<tr data-e="'+esc(e.id)+'" data-s="'+(parseFloat(e.salary)||0)+'"><td style="white-space:nowrap">'+esc(e.name)+'</td><td>'+(e.salary||0)+'</td>';
+    TY.forEach(function(t){var v=sum(e.id,t[0],p)+(t[0]==='absence'?((e.aa||{})[$('mon').value]||0):0);
+      c+='<td><input type="number" min="0" step="any" data-t="'+t[0]+'" data-o="'+v+'" value="'+v+'" oninput="calc(this)"></td>'});
+    return c+'<td class="net" style="font-weight:700"></td><td><input type="text" style="width:170px" data-t="note" data-o="'+esc(noteOf(e.id,p))+'" value="'+esc(noteOf(e.id,p))+'" oninput="calc(this)"></td></tr>'}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--mu)">لا يوجد مندوبون مرتبطون بك</td></tr>');
+  document.querySelectorAll('#tb tr[data-e]').forEach(function(r){calc(r.querySelector('input'))});
+}
+function calc(inp){
+  var r=inp.closest('tr'),v={},i=r.querySelectorAll('input');
+  i.forEach(function(x){var nt=x.dataset.t==='note';if(!nt)v[x.dataset.t]=parseFloat(x.value)||0;x.classList.toggle('chg',nt?x.value!==x.dataset.o:(parseFloat(x.value)||0)!==+x.dataset.o)});
+  var n=(+r.dataset.s)+v.bonus+v.transport-v.deduction-v.loan-v.penalty-v.absence,c=r.querySelector('.net');
+  c.textContent=n;c.style.color=n<0?'#dc2626':'#059669';
+}
+function saveAll(){
+  var p=period(),n=0;
+  document.querySelectorAll('#tb input').forEach(function(x){
+    if(x.dataset.t==='note'){if(x.value===x.dataset.o)return;
+      edits.push({id:uid(),type:'note',empId:x.closest('tr').dataset.e,amount:'0',note:x.value.trim(),date:p.t,by:'مشرف: '+me.name,ts:Date.now()});n++;return}
+    var d=(parseFloat(x.value)||0)-(+x.dataset.o);if(Math.abs(d)<1e-9)return;
+    edits.push({id:uid(),type:x.dataset.t,empId:x.closest('tr').dataset.e,amount:String(Math.round(d*100)/100),date:p.t,
+      note:'تعديل من المشرف '+me.name,by:'مشرف: '+me.name,ts:Date.now()});n++});
+  if(!n){alert('لا توجد تغييرات للحفظ');return}
+  ls(EDITS,edits);render();$('msg').textContent='✔ تم حفظ '+n+' تعديل — جارٍ الإرسال...';toast();
+  clearTimeout(sTimer);sTimer=setTimeout(function(){syncNow(true)},2000);
+}
+/* ---- المزامنة التلقائية ---- */
+async function syncNow(silent){
+  if(syncing){again=true;return}
+  if(Date.now()<+(localStorage.getItem('hrlite_block')||0)){setSt('limit');return}
+  syncing=true;setSt('sync');
+  try{
+    var uns=edits.filter(function(e){return !e.sent});
+    if(uns.length){
+      var cur=await mGet('in_'+me.id),recs=(cur&&cur.records)||[],have={};recs.forEach(function(r){have[r.id]=1});
+      uns.forEach(function(e){if(!have[e.id]){var c=Object.assign({},e);delete c.sent;recs.push(c)}});
+      await mPut('in_'+me.id,{records:recs});uns.forEach(function(e){e.sent=true});ls(EDITS,edits);
+      $('msg').textContent='✔ أُرسلت '+uns.length+' تعديل إلى مدير النظام';
+    }
+    var pk=await mGet('pkg_'+me.id);
+    if(pk){applyPkg(pk);if(!document.querySelector('#tb input.chg'))render()}
+    setSt('ok');
+  }catch(e){setSt(e.status===429?'limit':'down');if(!silent)alert(e.status===0?'لا يوجد اتصال بالإنترنت':'تعذرت المزامنة ('+e.message+')')}
+  finally{syncing=false;if(again){again=false;clearTimeout(sTimer);sTimer=setTimeout(function(){syncNow(true)},2000)}}
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&me)syncNow(true)});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.isComposing)return;var t=e.target;
+  if(!t||!/^(INPUT|SELECT)$/.test(t.tagName)||/^(button|submit|checkbox|file|radio)$/.test(t.type))return;
+  var sc=t.closest('#gate,#app')||document.body;
+  var L=[].slice.call(sc.querySelectorAll('input,select')).filter(function(x){return x.offsetParent!==null&&!x.disabled&&!x.readOnly&&!/^(hidden|file|checkbox|button|submit|radio)$/.test(x.type)});
+  var i=L.indexOf(t);if(i<0||i>=L.length-1)return;
+  e.preventDefault();L[i+1].focus();try{L[i+1].select()}catch(_){}
+},true);
+(function(){var f=ls('hrlite_fs');if(f){$('fs').value=f[0]||16;$('hs').value=f[1]||18}})();
+boot();
+</script>
+</body>
+</html>
