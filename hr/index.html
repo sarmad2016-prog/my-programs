@@ -1455,12 +1455,12 @@ function printCss(){var F=repFs();return '<style>*{font-family:"Cairo",Tahoma,sa
   '.p{text-align:center;color:#555;font-size:'+(F.b-3)+'px;margin-bottom:14px}table{width:100%;border-collapse:collapse}'+
   'td,th{border:1px solid #333;padding:7px;font-size:'+F.b+'px;text-align:right}td.n{white-space:nowrap}th{background:'+PT.soft+'}'+
   '.ft{position:fixed;bottom:6mm;left:8mm;text-align:left;direction:rtl;color:#777;font-size:10px}body{padding-bottom:50px}</style>'}
-function withTot(){var el=document.getElementById('payTot');return !el||el.value!=='0'}
+window.withTot=function(){var el=document.getElementById('payTot');return !el||el.value!=='0'};
 function printPayroll(){
   if(!payTargetOk())return;
   var rows=payrollRows(),p=payPeriod(),cols=visCols(rows,'print');
   var body=rows.map(function(r){return repRow(r,cols,'print')+'</tr>'}).join('');
-  if(withTot())body+=repTotal(rows,cols,'background:'+PT.soft+';font-weight:700')+'</tr>';
+  if(window.withTot())body+=repTotal(rows,cols,'background:'+PT.soft+';font-weight:700')+'</tr>';
   var h='<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(payTitle())+'</title>'+PRINT_HEAD+printCss()+'</head><body>'+
   PHEAD()+'<h1>'+esc(payTitle())+'</h1><div class="p">للفترة من '+fmtD(p.f)+' إلى '+fmtD(p.t)+'</div>'+
   '<table>'+repHead(cols)+'</tr>'+body+'</table>'+
@@ -1472,7 +1472,7 @@ function printCommissions(){
   var rows=payrollRows(),p=payPeriod(),t=0,title=payTitle().replace('رواتب','عمولات'),cn=rows.some(function(r){return !!r.note});
   if(!rows.length){alert('لا يوجد موظفون ضمن الاختيار الحالي');return}
   var body=rows.map(function(r,i){t+=r.bonus;return '<tr><td>'+(i+1)+'</td><td class="n">'+esc(r.e.name)+'</td><td><b>'+r.bonus+'</b></td>'+(cn?'<td>'+esc(r.note)+'</td>':'')+'</tr>'}).join('');
-  if(withTot())body+='<tr style="background:'+PT.soft+';font-weight:700"><td colspan="2">الإجمالي</td><td>'+t+'</td>'+(cn?'<td></td>':'')+'</tr>';
+  if(window.withTot())body+='<tr style="background:'+PT.soft+';font-weight:700"><td colspan="2">الإجمالي</td><td>'+t+'</td>'+(cn?'<td></td>':'')+'</tr>';
   var h='<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'+PRINT_HEAD+printCss()+'</head><body>'+
   PHEAD()+'<h1>'+esc(title)+'</h1><div class="p">للفترة من '+fmtD(p.f)+' إلى '+fmtD(p.t)+'</div>'+
   '<table><tr><th>#</th><th>الموظف</th><th>العمولات</th>'+(cn?'<th>ملاحظات</th>':'')+'</tr>'+body+'</table>'+
