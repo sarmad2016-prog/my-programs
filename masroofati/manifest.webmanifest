@@ -1,1 +1,21 @@
-{"name":"مصروفاتي","short_name":"مصروفاتي","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f7f3","theme_color":"#17623f","lang":"ar","dir":"rtl","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "مصروفاتي - إدارة الدخل والمصروفات",
+  "short_name": "مصروفاتي",
+  "description": "إدارة الدخل والمصروفات بسهولة",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f7f3",
+  "theme_color": "#17623f",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
