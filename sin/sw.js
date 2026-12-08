@@ -1,6 +1,6 @@
 const CACHE_NAME = 'sin-app-v4';
 const ROOT = new URL('./', self.location).pathname;
-const FILES = [ROOT, ROOT + 'index.html', ROOT + 'manifest.webmanifest', ROOT + 'icon.webp'];
+const FILES = [ROOT, ROOT + 'index.html', ROOT + 'manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
