@@ -25,9 +25,9 @@
       "purpose": "any"
     },
     {
-      "src": "./icon.webp?v=2",
+      "src": "./icon.svg?v=3",
       "sizes": "256x256",
-      "type": "image/webp",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
