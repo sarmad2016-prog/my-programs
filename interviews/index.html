@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نظام متابعة حصص المقابلات</title>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17623f"><meta name="description" content="نظام متابعة حصص المقابلات وإدارة البيانات والتقارير وتصدير Excel وPDF."><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><title>برنامج المقابلات</title>
 <style>
 body{font-family:Arial,Tahoma,sans-serif;margin:0;background:#f3f5f8;color:#111}
 nav{background:#1F4E78;display:flex;gap:4px;padding:8px;flex-wrap:wrap}
@@ -18,16 +18,7 @@ th{background:#D9D9D9}th.y{background:#FFD966}td.l{background:#f2f2f2;font-weigh
 .sc{overflow-x:auto}.row{display:flex;gap:6px;margin-bottom:4px}.row input{flex:1}
 #pv{display:none}
 @media print{body>*{display:none!important}#pv{display:block!important}@page{size:A4 landscape;margin:8mm}#pv table{font-size:11px}#pv h3{page-break-before:always}#pv h3:first-child{page-break-before:auto}}
-</style>
-<meta name="theme-color" content="#17623f">
-<meta name="description" content="نظام متابعة حصص المقابلات وإدخال المقابلات وإعداد التقارير وتصدير Excel وPDF.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="المقابلات">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg">
-</head><body>
+</style></head><body>
 <nav id="nav"></nav><main id="m"></main><div id="pv"></div>
 <script>/*! ExcelJS 19-10-2023 */
 
@@ -77,7 +68,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='ivq1';
-const DEF=()=>({info:{dom:'TNS DUBAI',area:'زيونة',iv:'سرمد حسان',user:'ERGIRQ_141',prov:'بغداد',ivc:'141',pass:'ERGirq@000141',sv:'محمد',svc:'1002'},
+const DEF=()=>({info:{dom:'TNS DUBAI',area:'زيونة',iv:'سرمد حسان',user:'',prov:'بغداد',ivc:'141',pass:'',sv:'محمد',svc:'1002'},
 T:{brands:[['راني',3],['رند',3],['طازج',''],['يومي',2],['توب داليا',3],['داليا',''],['ريتش',''],['فول تايم',2],['موكو موكو',2],['ميزو',''],['سنكويك',2],['سن ايج',1],['لاكي جوس',1],['فيمتو',1]],
 ages:[[18,24,8],[25,34,7],[35,49,5]],gender:[['ذكور',10],['إناث',10]],nat:[['عربي',20],['كردي','']],sec:[['SEC AB',5],['SEC C1',8],['SEC C2 DE',7]],
 fail:[['رفض'],['الجنسية غير عراقية'],['العمر'],['خارج العينة'],['أخرى (حدد)']]},I:[]});
@@ -143,12 +134,7 @@ s[k].forEach((x,j)=>{(f?[x.n,x.c,x.d]:[x.n,x.t,x.d,rem(x.t,x.d)]).forEach((v,i)=
 q.mergeCells(`A${r}:D${r}`);st(q.getCell(r,1),'سجل (8) مقابلات صوت من خلال عبارة ( أوافق )','D9D9D9',1);
 dl(new Blob([await W.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'interviews.xlsx')}
 go();
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+</script><script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
 </script>
 </body></html>
