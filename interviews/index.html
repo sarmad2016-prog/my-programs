@@ -113,6 +113,9 @@ function normalizeCloudDB(remote){
 }
 function mergeProjectDB(local,remote){
  remote=normalizeCloudDB(remote);
+ // A device with no recorded interviews is a fresh/empty client: restore the complete
+ // populated cloud database instead of allowing stale local tombstones to hide it.
+ if(!hasProjectData(local)&&hasProjectData(remote))return clone(remote);
  const out=clone(local||{cur:'',P:{}});
  out.P=out.P||{};out._deleted=out._deleted||{};
  for(const [id,when] of Object.entries(remote?._deleted||{}))if(!out._deleted[id]||Date.parse(when)>Date.parse(out._deleted[id]))out._deleted[id]=when;
