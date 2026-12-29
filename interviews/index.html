@@ -121,6 +121,19 @@ async function pollShared(){
  }catch(e){console.error(e);setSync('انقطع الاتصال')}
  finally{cloudBusy=false}
 }
+async function manualSync(){
+ if(!cloudReady){setSync('المزامنة غير جاهزة بعد');return}
+ clearTimeout(cloudTimer);setSync('جارِ فحص المزامنة…');
+ try{
+  const snapshot=JSON.stringify(S);
+  const {data,error}=await sb.from('interviews_shared_state').update({payload:S,updated_at:new Date().toISOString()}).eq('id','default').select('payload,updated_at').single();
+  if(error)throw error;
+  const {data:check,error:readError}=await sb.from('interviews_shared_state').select('payload,updated_at').eq('id','default').single();
+  if(readError)throw readError;
+  if(JSON.stringify(check.payload)!==snapshot)throw new Error('البيانات المحفوظة لا تطابق بيانات هذا الجهاز');
+  lastCloudAt=check.updated_at;setSync('المزامنة ناجحة ✓');
+ }catch(e){console.error(e);setSync('المزامنة لم تكتمل: '+(e.message||'تحقق من الاتصال'))}
+}
 function startPolling(){if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(pollShared,5000)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushCloud()};
 window.addEventListener('online',()=>{if(cloudReady)pollShared()});
@@ -139,7 +152,7 @@ const H=['التسلسل','تاريخ المقابلة','اسم المجيب','�
 const vals=(i,n)=>[n+1,i.d,i.nm,i.g,i.a,i.s,i.p,(i.b||[]).join('، '),i.du,i.f||''];
 function mainT(){const rows=Math.max(20,S.I.length);let h=`<table><tr>${H.map(x=>`<th>${x}</th>`).join('')}</tr>`;for(let n=0;n<rows;n++){const i=S.I[n];h+=`<tr>${i?vals(i,n).map(x=>`<td>${E(x)}</td>`).join(''):`<td>${n+1}</td>`+'<td>&nbsp;</td>'.repeat(9)}</tr>`}return h+'</table>'}
 let tab='in',ed=-1;
-function nav(){$('#nav').innerHTML=[['in','إدخال المقابلات'],['rp','التقارير'],['st','الإعدادات']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';go()">${t}</button>`).join('')+`<span id="syncStatus">متصل</span>`}
+function nav(){$('#nav').innerHTML=[['in','إدخال المقابلات'],['rp','التقارير'],['st','الإعدادات']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';go()">${t}</button>`).join('')+`<button class="b" style="padding:5px 10px;font-size:12px" onclick="manualSync()">مزامنة الآن</button><span id="syncStatus">بانتظار الاتصال</span>`}
 function go(){nav();({in:vIn,rp:vRp,st:vSt})[tab]()}
 const opt=(a,v)=>a.map(([n])=>`<option ${n==v?'selected':''}>${E(n)}</option>`).join('');
 function vIn(){const i=S.I[ed]||{d:new Date().toISOString().slice(0,10),b:[]},T=S.T;
