@@ -100,7 +100,19 @@ const setSync=t=>{const el=document.getElementById('syncStatus');if(el)el.textCo
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
 const hasProjectData=d=>Object.values(d?.P||{}).some(p=>(p.I||[]).length>0);
+function normalizeCloudDB(remote){
+ if(!remote||!remote.P||!remote.cur)return remote;
+ const ids=Object.keys(remote.P);
+ if(ids.length===1){
+  const wrapped=remote.P[remote.cur];
+  if(wrapped&&wrapped.P&&typeof wrapped.P==='object'&&wrapped.cur&&wrapped.P[wrapped.cur]){
+   return wrapped;
+  }
+ }
+ return remote;
+}
 function mergeProjectDB(local,remote){
+ remote=normalizeCloudDB(remote);
  const out=clone(local||{cur:'',P:{}});
  out.P=out.P||{};out._deleted=out._deleted||{};
  for(const [id,when] of Object.entries(remote?._deleted||{}))if(!out._deleted[id]||Date.parse(when)>Date.parse(out._deleted[id]))out._deleted[id]=when;
