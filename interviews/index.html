@@ -87,7 +87,7 @@ const save=()=>{
 };
 const SUPABASE_URL='https://zrexemracqwfwpccnmrp.supabase.co';
 const SUPABASE_KEY='sb_publishable_4XUL-6dI8_b3UCIq_Rmouw_rrvpVzvq';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const sb=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const setSync=t=>{const el=document.getElementById('syncStatus');if(el)el.textContent=t};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
