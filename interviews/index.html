@@ -95,7 +95,7 @@ const save=()=>{
 };
 const SUPABASE_URL='https://zrexemracqwfwpccnmrp.supabase.co';
 const SUPABASE_KEY='sb_publishable_4XUL-6dI8_b3UCIq_Rmouw_rrvpVzvq';
-const sb=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+
 const setSync=t=>{const el=document.getElementById('syncStatus');if(el)el.textContent=t};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
@@ -116,14 +116,34 @@ function mergeProjectDB(local,remote){
  if(!out.cur||!out.P[out.cur])out.cur=remote?.cur&&out.P[remote.cur]?remote.cur:Object.keys(out.P)[0];
  return out;
 }
+async function cloudRequest(path,options={}){
+ const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{
+  ...options,
+  headers:{
+   apikey:SUPABASE_KEY,
+   Authorization:'Bearer '+SUPABASE_KEY,
+   'Content-Type':'application/json',
+   ...(options.headers||{})
+  },
+  cache:'no-store'
+ });
+ const body=await response.text();
+ let data=null;try{data=body?JSON.parse(body):null}catch{}
+ if(!response.ok)throw new Error(data?.message||data?.hint||body||('HTTP '+response.status));
+ return data;
+}
 async function readCloud(){
- const {data,error}=await sb.from('interviews_shared_state').select('payload,updated_at').eq('id','default').maybeSingle();
- if(error)throw error;return data;
+ const rows=await cloudRequest('interviews_shared_state?select=payload,updated_at&id=eq.default',{method:'GET'});
+ return Array.isArray(rows)?(rows[0]||null):null;
 }
 async function writeCloud(){
  const stamp=new Date().toISOString();
- const {error}=await sb.from('interviews_shared_state').upsert({id:'default',payload:DB,updated_at:stamp},{onConflict:'id'});
- if(error)throw error;lastCloudAt=stamp;
+ await cloudRequest('interviews_shared_state?on_conflict=id',{
+  method:'POST',
+  headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:JSON.stringify({id:'default',payload:DB,updated_at:stamp})
+ });
+ lastCloudAt=stamp;
 }
 function scheduleCloudPush(){
  clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{
