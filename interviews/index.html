@@ -120,7 +120,7 @@ function mergeProjectDB(local,remote){
   const deletedAt=Date.parse(out._deleted[id]||0)||0;
   if(deletedAt)continue;
   const lp=out.P[id];
-  if(!lp||(!(lp.I||[]).length&&(rp.I||[]).length&&!lp._updatedAt)){out.P[id]=clone(rp);continue}
+  if(!lp||(!(lp.I||[]).length&&(rp.I||[]).length)){out.P[id]=clone(rp);continue}
   const lt=Date.parse(lp._updatedAt||0)||0,rt=Date.parse(rp._updatedAt||0)||0;
   if(rt>lt)out.P[id]=clone(rp);
  }
