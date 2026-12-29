@@ -75,7 +75,15 @@ ages:[[18,24,8],[25,34,7],[35,49,5]],gender:[['ذكور',10],['إناث',10]],na
 fail:[['رفض'],['الجنسية غير عراقية'],['العمر'],['خارج العينة'],['أخرى (حدد)']]},I:[]});
 let DB,S;try{DB=JSON.parse(localStorage.getItem('ivq2'))}catch(e){}
 if(!DB||!DB.P){let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}o=o||DEF();o.name='مشروع 1';DB={cur:'p1',P:{p1:o}}}
+if(!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];
 S=DB.P[DB.cur];
+if(S){
+ const defaults=DEF();
+ S.info={...defaults.info,...(S.info||{})};
+ S.T=S.T||{};
+ for(const k of Object.keys(defaults.T))if(!Array.isArray(S.T[k]))S.T[k]=defaults.T[k];
+ S.I=Array.isArray(S.I)?S.I:[];
+}
 let cloudReady=false,cloudBusy=false,cloudTimer=null,lastCloudAt=null,applyingCloud=false;
 const save=()=>{
  try{
