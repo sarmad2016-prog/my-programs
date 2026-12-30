@@ -129,7 +129,7 @@ const H=['التسلسل','تاريخ المقابلة','اسم المجيب','�
 const vals=(i,n)=>[n+1,i.d,i.nm,i.g,i.a,i.s,i.p,(i.b||[]).join('، '),i.du,i.f||''];
 function mainT(){const rows=Math.max(20,S.I.length);let h=`<table><tr>${H.map(x=>`<th>${x}</th>`).join('')}</tr>`;for(let n=0;n<rows;n++){const i=S.I[n];h+=`<tr>${i?vals(i,n).map(x=>`<td>${E(x)}</td>`).join(''):`<td>${n+1}</td>`+'<td>&nbsp;</td>'.repeat(9)}</tr>`}return h+'</table>'}
 let tab='in',ed=-1;
-function nav(){$('#nav').innerHTML=projBar()+[['in','إدخال المقابلات'],['rp','التقارير'],['st','الإعدادات']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';go()">${t}</button>`).join('')+`<button onclick="manualSync()">مزامنة الآن</button><button id="installPwaBtn" hidden onclick="installPwa()">تثبيت التطبيق</button><span id="syncStatus" style="font-size:12px;padding:4px 8px">جارِ التهيئة…</span>`}
+function nav(){$('#nav').innerHTML=projBar()+[['in','إدخال المقابلات'],['rp','التقارير'],['st','الإعدادات']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';go()">${t}</button>`).join('')+`<button onclick="manualSync()">مزامنة الآن</button><button id="installPwaBtn" onclick="installPwa()">تثبيت التطبيق</button><span id="syncStatus" style="font-size:12px;padding:4px 8px">جارِ التهيئة…</span>`}
 function go(){nav();({in:vIn,rp:vRp,st:vSt})[tab]()}
 const opt=(a,v)=>a.map(([n])=>`<option ${n==v?'selected':''}>${E(n)}</option>`).join('');
 function vIn(){const i=S.I[ed]||{d:new Date().toISOString().slice(0,10),b:[]},T=S.T;
