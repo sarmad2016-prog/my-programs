@@ -16,7 +16,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 th{background:#D9D9D9}th.y{background:#FFD966}td.l{background:#f2f2f2;font-weight:bold}
 .ok{background:#c6efce}.zero{background:#ffeb9c}.neg{background:#ffc7ce}
 .sc{overflow-x:auto}.row{display:flex;gap:6px;margin-bottom:4px}.row input{flex:1}
-#pv{display:none}
+.act{display:flex;flex-direction:column;gap:4px;min-width:64px}.act button{font-size:12px;padding:6px 8px;margin:0;white-space:nowrap}.sc{overflow-x:auto;-webkit-overflow-scrolling:touch}#pv{display:none}
 @media print{body>*{display:none!important}#pv{display:block!important}@page{size:A4 landscape;margin:8mm}#pv table{font-size:11px}#pv h3{page-break-before:always}#pv h3:first-child{page-break-before:auto}}
 </style></head><body>
 <nav id="nav"></nav><main id="m"></main><div id="pv"></div>
@@ -173,7 +173,7 @@ $('#m').innerHTML=`${cnt()}<div class=c><h3>${ed>=0?'تعديل المقابلة
 <label>سبب الفشل (إن وجد)<select id=f><option value="0">لا يوجد (مقابلة ناجحة)</option>${T.fail.map((x,j)=>`<option value=${j+1} ${i.f==j+1?'selected':''}>${j+1} - ${E(x[0])}</option>`).join('')}</select></label></div>
 <label style="margin-top:8px">الماركات المفضلة</label><div class=ch>${T.brands.map(([n])=>`<label><input type=checkbox name=b value="${E(n)}" ${(i.b||[]).includes(n)?'checked':''}> ${E(n)}</label>`).join('')}</div>
 <p><button class=b onclick=add()>${ed>=0?'حفظ التعديل':'إضافة المقابلة'}</button>${ed>=0?'<button class="b s" onclick="ed=-1;go()">إلغاء</button>':''}</p></div>
-<div class=c><h3>المقابلات المسجلة (${S.I.length})</h3><div class=sc><table><tr>${H.map(x=>`<th>${x}</th>`).join('')}<th></th></tr>${S.I.map((x,n)=>`<tr>${vals(x,n).map(v=>`<td>${E(v)}</td>`).join('')}<td><button class=b onclick="ed=${n};go();scrollTo(0,0)">تعديل</button><button class="b r" onclick="del(${n})">حذف</button></td></tr>`).join('')}</table></div></div>`}
+<div class=c><h3>المقابلات المسجلة (${S.I.length})</h3><div class=sc><table><tr><th>التسلسل / الإجراءات</th>${H.slice(1).map(x=>`<th>${x}</th>`).join('')}</tr>${S.I.map((x,n)=>`<tr><td><div class=act><b>${n+1}</b><button class=b onclick="ed=${n};go();scrollTo(0,0)">تعديل</button><button class="b r" onclick="del(${n})">حذف</button></div></td>${vals(x,n).slice(1).map(v=>`<td>${E(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
 function add(){const v=k=>$('#'+k).value,f=+v('f'),o={d:v('d'),nm:v('nm'),g:v('g'),a:v('a')===''?'':+v('a'),n:v('n'),s:v('s'),p:v('p'),du:v('du'),f:f,b:[...document.querySelectorAll('[name=b]:checked')].map(x=>x.value)};
 if(!f&&(!o.g||o.a===''||!o.s)&&!confirm('بيانات ناقصة (الجنس/العمر/الحالة المعيشية) ولن تُحتسب بالكامل. هل تريد المتابعة؟'))return;
 ed>=0?S.I[ed]=o:S.I.push(o);ed=-1;save();go()}
