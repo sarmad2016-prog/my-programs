@@ -101,10 +101,42 @@ async function cloudCall(path,options={}){const response=await fetch(CLOUD_BASE+
 async function readCloud(){return await cloudCall(CLOUD_KEY,{method:'GET'})}
 async function writeCloud(){const stamp=Date.now();await cloudCall(CLOUD_KEY,{method:'POST',body:JSON.stringify({db:DB,updated:stamp,writer:syncWriter})});lastCloudAt=stamp}
 function scheduleCloudPush(){clearTimeout(syncTimer);syncTimer=setTimeout(async()=>{if(!navigator.onLine){setSync('محفوظ محلياً — بانتظار الإنترنت');return}if(!cloudReady)return;if(cloudBusy){scheduleCloudPush();return}try{cloudBusy=true;await writeCloud();setSync('تم حفظ التغييرات سحابياً ✓')}catch(e){console.error(e);setSync('تعذر الرفع — البيانات محفوظة محلياً')}finally{cloudBusy=false}},1200)}
+function normalizeCloudDB(raw){
+ let v=raw;
+ for(let i=0;i<5&&v&&typeof v==='object';i++){
+  if(v.P&&typeof v.P==='object')return v;
+  if(v.db&&typeof v.db==='object'){v=v.db;continue}
+  if(v.value&&typeof v.value==='object'){v=v.value;continue}
+  if(v.data&&typeof v.data==='object'){v=v.data;continue}
+  if(v.payload&&typeof v.payload==='object'){v=v.payload;continue}
+  break;
+ }
+ return null;
+}
+function stable(value){
+ const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=sort(v[k]),o),{}):v;
+ return JSON.stringify(sort(value));
+}
+function mergeProjectDB(localDB,remoteDB){
+ const remote=normalizeCloudDB(remoteDB)||remoteDB;
+ if(!remote||!remote.P||typeof remote.P!=='object')throw new Error('صيغة بيانات السحابة غير معروفة');
+ const out=JSON.parse(JSON.stringify(remote));
+ out.P=out.P||{};
+ const local=localDB&&localDB.P?localDB:{P:{}};
+ for(const [id,project] of Object.entries(local.P)){
+  const cloudProject=out.P[id];
+  const localTime=Date.parse(project?._updatedAt||'')||0;
+  const cloudTime=Date.parse(cloudProject?._updatedAt||'')||0;
+  if(!cloudProject||localTime>cloudTime)out.P[id]=JSON.parse(JSON.stringify(project));
+ }
+ out._deleted={...(remote._deleted||{}),...(local._deleted||{})};
+ if(!out.cur||!out.P[out.cur])out.cur=local.cur&&out.P[local.cur]?local.cur:Object.keys(out.P)[0];
+ return out;
+}
 async function importLegacySupabase(){try{const response=await fetch('https://zrexemracqwfwpccnmrp.supabase.co/rest/v1/interviews_shared_state?select=payload,updated_at&id=eq.default',{headers:{apikey:'sb_publishable_4XUL-6dI8_b3UCIq_Rmouw_rrvpVzvq',Authorization:'Bearer sb_publishable_4XUL-6dI8_b3UCIq_Rmouw_rrvpVzvq'},cache:'no-store'});if(!response.ok)return null;const rows=await response.json();return Array.isArray(rows)?rows[0]||null:null}catch(e){return null}}
-async function initCloud(){try{if(!navigator.onLine){setSync('أوفلاين — البيانات محفوظة على الجهاز');return}setSync('جارٍ الاتصال بالسحابة…');let row=await readCloud();if(row?.db?.P){applyingCloud=true;DB=mergeProjectDB(DB,row.db);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;cloudReady=true;lastCloudAt=row.updated||null;if(stable(DB)!==stable(row.db))await writeCloud();setSync('تمت مزامنة المشاريع ✓');go()}else{const legacy=await importLegacySupabase();if(legacy?.payload?.P){localStorage.setItem('ivq_supabase_backup',JSON.stringify(legacy.payload));DB=mergeProjectDB(DB,legacy.payload);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB))}await writeCloud();cloudReady=true;setSync(legacy?.payload?.P?'تم نقل البيانات القديمة وبدء المزامنة ✓':'تم تفعيل المزامنة الجديدة ✓');go()}setInterval(pollCloud,12000)}catch(e){applyingCloud=false;console.error(e);cloudReady=false;setSync('أوفلاين — البيانات محفوظة محلياً')}}
-async function pollCloud(){if(!cloudReady||cloudBusy||!navigator.onLine)return;try{const row=await readCloud();if(!row?.db?.P)return;if(lastCloudAt&&Number(row.updated||0)<=Number(lastCloudAt))return;cloudBusy=true;applyingCloud=true;const before=stable(DB);DB=mergeProjectDB(DB,row.db);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;lastCloudAt=row.updated||Date.now();if(stable(DB)!==before){go();setSync('وصل تحديث من جهاز آخر ✓')}}catch(e){applyingCloud=false;console.error(e);setSync('تعذر جلب تحديثات الأجهزة — المحلي محفوظ')}finally{cloudBusy=false}}
-async function manualSync(){if(!navigator.onLine){setSync('لا يوجد إنترنت — بياناتك محفوظة محلياً');return}clearTimeout(syncTimer);setSync('جارٍ مزامنة المشاريع…');if(cloudBusy)return;try{cloudBusy=true;const row=await readCloud();if(row?.db?.P){applyingCloud=true;DB=mergeProjectDB(DB,row.db);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;go()}await writeCloud();const check=await readCloud();if(!check?.db?.P||stable(check.db)!==stable(DB))throw new Error('لم يتطابق التحقق من بيانات السحابة');lastCloudAt=check.updated||Date.now();setSync('المزامنة ناجحة — المشاريع محفوظة ✓')}catch(e){applyingCloud=false;console.error(e);setSync('فشلت المزامنة: '+(e.message||'خطأ اتصال'))}finally{cloudBusy=false}}
+async function initCloud(){try{if(!navigator.onLine){setSync('أوفلاين — البيانات محفوظة على الجهاز');return}setSync('جارٍ الاتصال بالسحابة…');let row=await readCloud();const remoteDB=normalizeCloudDB(row);if(remoteDB){applyingCloud=true;DB=mergeProjectDB(DB,remoteDB);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;cloudReady=true;lastCloudAt=row.updated||null;if(stable(DB)!==stable(row.db))await writeCloud();setSync('تمت مزامنة المشاريع ✓');go()}else{const legacy=await importLegacySupabase();const legacyDB=normalizeCloudDB(legacy?.payload);if(!legacyDB){cloudReady=false;setSync('لم نعثر على نسخة سحابية — لم يتم رفع أو استبدال أي بيانات');go();return}localStorage.setItem('ivq_supabase_backup',JSON.stringify(legacyDB));DB=mergeProjectDB(DB,legacyDB);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));await writeCloud();cloudReady=true;setSync('تم استرجاع البيانات القديمة وبدء المزامنة ✓');go()}setInterval(pollCloud,12000)}catch(e){applyingCloud=false;console.error(e);cloudReady=false;setSync('أوفلاين — البيانات محفوظة محلياً')}}
+async function pollCloud(){if(!cloudReady||cloudBusy||!navigator.onLine)return;try{const row=await readCloud();const remoteDB=normalizeCloudDB(row);if(!remoteDB)return;if(lastCloudAt&&Number(row.updated||0)<=Number(lastCloudAt))return;cloudBusy=true;applyingCloud=true;const before=stable(DB);DB=mergeProjectDB(DB,remoteDB);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;lastCloudAt=row.updated||Date.now();if(stable(DB)!==before){go();setSync('وصل تحديث من جهاز آخر ✓')}}catch(e){applyingCloud=false;console.error(e);setSync('تعذر جلب تحديثات الأجهزة — المحلي محفوظ')}finally{cloudBusy=false}}
+async function manualSync(){if(!navigator.onLine){setSync('لا يوجد إنترنت — بياناتك محفوظة محلياً');return}clearTimeout(syncTimer);setSync('جارٍ مزامنة المشاريع…');if(cloudBusy)return;try{cloudBusy=true;const row=await readCloud();const remoteDB=normalizeCloudDB(row);if(remoteDB){applyingCloud=true;DB=mergeProjectDB(DB,remoteDB);if(!DB.cur||!DB.P[DB.cur])DB.cur=Object.keys(DB.P)[0];S=DB.P[DB.cur];localStorage.setItem('ivq2',JSON.stringify(DB));applyingCloud=false;go()}await writeCloud();const check=await readCloud();if(!normalizeCloudDB(check)||stable(normalizeCloudDB(check))!==stable(DB))throw new Error('لم يتطابق التحقق من بيانات السحابة');lastCloudAt=check.updated||Date.now();setSync('المزامنة ناجحة — المشاريع محفوظة ✓')}catch(e){applyingCloud=false;console.error(e);setSync('فشلت المزامنة: '+(e.message||'خطأ اتصال'))}finally{cloudBusy=false}}
 window.addEventListener('online',()=>{setSync('عاد الإنترنت — جارٍ استئناف المزامنة');initCloud()});
 window.addEventListener('offline',()=>setSync('أوفلاين — البيانات محفوظة محلياً'));
 
